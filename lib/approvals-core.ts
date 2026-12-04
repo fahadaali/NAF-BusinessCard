@@ -68,14 +68,18 @@ export interface Actor {
 /**
  * هل يبتّ هذا المستخدم في هذه الخطوة؟ لا يعتمد أحدٌ طلبه.
  * خطوة المدير لمديره المباشر وحده، وخطوة الموارد البشرية للموارد البشرية والمسؤول.
+ * فإن تعذّر على المدير البتّ — عُطّل أو لا يملك صلاحية الاعتماد — تولّتها الموارد البشرية
+ * حتى لا يبقى الطلب معلّقاً بلا من يبتّ فيه.
  */
 export function canAct(
   step: { approverRole: string; approverId: string | null },
   actor: Actor,
   subjectEmployeeId: string,
+  managerUnavailable = false,
 ): boolean {
   if (actor.employeeId === subjectEmployeeId) return false
-  if (step.approverRole === "manager") return step.approverId === actor.employeeId
+  const hr = actor.role === "hr" || actor.role === "admin"
+  if (step.approverRole === "manager") return step.approverId === actor.employeeId || (managerUnavailable && hr)
   if (step.approverRole === "hr") return actor.role === "hr" || actor.role === "admin"
   return false
 }

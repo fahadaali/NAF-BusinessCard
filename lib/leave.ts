@@ -5,8 +5,6 @@
 // هنا طريقة الحساب وحدها، وكل قاعدة معها سندها.
 import { eachDate } from "@/lib/time"
 
-export type LeaveKind = "annual" | "event" | "sick" | "once" | "open"
-
 export interface LeaveRule {
   kind: string
   annualDays: number

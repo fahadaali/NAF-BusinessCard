@@ -83,7 +83,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
                 action={updateEmployee.bind(null, id)}
                 values={employee}
                 submitLabel={T.actions.save}
-                {...await employeeFormOptions(id)}
+                {...await employeeFormOptions(id, employee.managerId)}
               />
             ) : (
               <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

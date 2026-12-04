@@ -12,6 +12,49 @@ import { formatNumber } from "@/lib/format"
 import { T } from "@/lib/terms"
 import { DepartmentForm } from "./department-form"
 
+type Dept = typeof schema.departments.$inferSelect
+
+/** الهيكل شجرةً: الجذور ما لا قسم أعلى له. المجموعة seen تمنع الدوران في بيانات قديمة. */
+function OrgTree({
+  parentId,
+  departments,
+  names,
+  counts,
+  seen,
+}: {
+  parentId: string | null
+  departments: Dept[]
+  names: Map<string, string>
+  counts: Map<string, number>
+  seen: Set<string>
+}) {
+  const known = new Set(departments.map((d) => d.id))
+  const children = departments.filter((d) =>
+    parentId === null ? !d.parentId || !known.has(d.parentId) : d.parentId === parentId,
+  ).filter((d) => !seen.has(d.id))
+  if (!children.length) return null
+  return (
+    <ul className={parentId ? "flex flex-col gap-2 border-s border-border ps-4 mt-2" : "flex flex-col gap-3"}>
+      {children.map((d) => {
+        seen.add(d.id)
+        return (
+          <li key={d.id}>
+            <div className="flex flex-wrap items-baseline gap-x-3">
+              <span className="font-medium">{d.nameAr}</span>
+              <span className="text-sm text-muted-foreground">
+                {(d.headEmployeeId && names.get(d.headEmployeeId)) || T.departments.noHead}
+                {" · "}
+                {T.departments.count}: <bdi className="tabular-nums">{formatNumber(counts.get(d.id) ?? 0)}</bdi>
+              </span>
+            </div>
+            <OrgTree parentId={d.id} departments={departments} names={names} counts={counts} seen={seen} />
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export default async function DepartmentsPage() {
   const { allowed } = await userWith("employees.manage")
   if (!allowed) return <Page><Forbidden /></Page>
@@ -48,6 +91,22 @@ export default async function DepartmentsPage() {
             />
           </CardContent>
         </Card>
+        {departments.length ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>{T.departments.chart}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <OrgTree
+                parentId={null}
+                departments={departments}
+                names={new Map(employees.map((e) => [e.id, e.nameAr]))}
+                counts={counts}
+                seen={new Set()}
+              />
+            </CardContent>
+          </Card>
+        ) : null}
         <Card>
           <CardContent className="pt-6 flex flex-col gap-6">
             {departments.length === 0 ? (

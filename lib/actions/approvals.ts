@@ -8,7 +8,7 @@ import { assertPermission } from "@/lib/auth/session"
 import { getDb, schema } from "@/lib/db"
 import { nowEpoch } from "@/lib/ids"
 import { canAct, currentStep, outcome } from "@/lib/approvals-core"
-import { skipPending, stepsBySubject, type SubjectType } from "@/lib/approvals"
+import { skipPending, stepsBySubject, unavailableManagers, type SubjectType } from "@/lib/approvals"
 import { finalize, subjectEmployees } from "@/lib/approval-subjects"
 import { payrollFrozen } from "@/lib/payroll-server"
 import { done, fail, str, type FormState } from "@/lib/forms"
@@ -36,7 +36,9 @@ export async function decide(approvalId: string, _: FormState, formData: FormDat
   }
 
   const owner = (await subjectEmployees(type, [row.subjectId])).get(row.subjectId)
-  if (!owner || !canAct(cur, { employeeId: user.employee.id, role: user.role }, owner)) {
+  const stalled =
+    cur.approverRole === "manager" && (!cur.approverId || (await unavailableManagers([cur.approverId])).has(cur.approverId))
+  if (!owner || !canAct(cur, { employeeId: user.employee.id, role: user.role }, owner, stalled)) {
     return fail(T.approvals.notYours)
   }
 

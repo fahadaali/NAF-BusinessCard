@@ -28,11 +28,11 @@ export function DepartmentForm({
 }) {
   const [state, formAction, pending] = React.useActionState(action, { ok: false })
   return (
-    <form action={formAction} className="grid gap-3 sm:grid-cols-[2fr_2fr_2fr_auto] items-end">
+    <form action={formAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
       <Field label={T.departments.name} htmlFor={`${idPrefix}-name`} error={state.fieldErrors?.nameAr}>
         <Input id={`${idPrefix}-name`} name="nameAr" defaultValue={values?.nameAr ?? ""} />
       </Field>
-      <Field label={T.departments.parent} htmlFor={`${idPrefix}-parent`}>
+      <Field label={T.departments.parent} htmlFor={`${idPrefix}-parent`} error={state.fieldErrors?.parentId}>
         <Select id={`${idPrefix}-parent`} name="parentId" defaultValue={values?.parentId ?? ""}>
           <option value="">{T.employee.opt.none}</option>
           {departments.map((d) => (

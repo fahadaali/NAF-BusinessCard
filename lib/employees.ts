@@ -1,5 +1,5 @@
 import "server-only"
-import { asc, eq } from "drizzle-orm"
+import { asc, eq, or } from "drizzle-orm"
 
 import type { CurrentUser } from "@/lib/auth/session"
 import { can } from "@/lib/auth/roles"
@@ -8,14 +8,15 @@ import { getDb, schema } from "@/lib/db"
 export type Employee = typeof schema.employees.$inferSelect
 
 /** خيارات القوائم المنسدلة في نموذج الموظف. */
-export async function employeeFormOptions(exceptId?: string) {
+export async function employeeFormOptions(exceptId?: string, currentManagerId?: string | null) {
   const db = getDb()
   const [departments, employees, shifts, categories] = await Promise.all([
     db.select().from(schema.departments).orderBy(asc(schema.departments.nameAr)),
     db
       .select({ id: schema.employees.id, nameAr: schema.employees.nameAr })
       .from(schema.employees)
-      .where(eq(schema.employees.status, "active"))
+      // المدير الحالي يبقى خياراً وإن عُطّل، فلا يُمحى بحفظ النموذج لسببٍ آخر
+      .where(currentManagerId ? or(eq(schema.employees.status, "active"), eq(schema.employees.id, currentManagerId)) : eq(schema.employees.status, "active"))
       .orderBy(asc(schema.employees.nameAr)),
     db.select().from(schema.shifts),
     db.select().from(schema.cardCategories).orderBy(asc(schema.cardCategories.sortOrder)),
@@ -33,9 +34,4 @@ export function canViewEmployee(user: CurrentUser, employee: Employee): boolean 
   if (employee.id === user.employee.id) return true
   if (can(user.role, "employees.view")) return true
   return can(user.role, "team.view") && employee.managerId === user.employee.id
-}
-
-/** التابعون المباشرون لموظف. */
-export async function directReports(managerId: string) {
-  return getDb().select().from(schema.employees).where(eq(schema.employees.managerId, managerId))
 }

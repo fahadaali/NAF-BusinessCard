@@ -46,6 +46,16 @@ describe("مسار الاعتماد", () => {
     // لا يعتمد أحدٌ طلبه
     expect(canAct(hrStep, { employeeId: "emp_hr", role: "hr" }, "emp_hr")).toBe(false)
   })
+  it("خطوة مديرٍ تعذّر عليه البتّ تتولّاها الموارد البشرية", () => {
+    const mgrStep = { approverRole: "manager", approverId: "emp_mgr" }
+    expect(canAct(mgrStep, { employeeId: "emp_hr", role: "hr" }, "emp_staff")).toBe(false)
+    expect(canAct(mgrStep, { employeeId: "emp_hr", role: "hr" }, "emp_staff", true)).toBe(true)
+    expect(canAct(mgrStep, { employeeId: "emp_other", role: "manager" }, "emp_staff", true)).toBe(false)
+    // والمدير نفسه يبقى قادراً متى صار مؤهّلاً
+    expect(canAct(mgrStep, { employeeId: "emp_mgr", role: "manager" }, "emp_staff", true)).toBe(true)
+    // ولا يعتمد أحدٌ طلبه ولو تولّى
+    expect(canAct(mgrStep, { employeeId: "emp_hr", role: "hr" }, "emp_hr", true)).toBe(false)
+  })
 })
 
 describe("قالب الخطاب", () => {

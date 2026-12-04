@@ -1,10 +1,11 @@
 import "server-only"
-import { and, asc, eq, inArray, or } from "drizzle-orm"
+import { and, asc, eq, inArray } from "drizzle-orm"
 
 import type { CurrentUser } from "@/lib/auth/session"
 import { getDb, schema } from "@/lib/db"
 import { newId } from "@/lib/ids"
 import { canAct, currentStep, planSteps, type ChainRole } from "@/lib/approvals-core"
+import { can, isRole } from "@/lib/auth/roles"
 
 export type SubjectType = "leave" | "request" | "attendance_correction"
 export type ApprovalRow = typeof schema.approvals.$inferSelect
@@ -35,6 +36,34 @@ export async function stepsBySubject(subjectType: SubjectType, ids: string[]): P
   return map
 }
 
+/**
+ * المدراء الذين لا يقدرون على البتّ: غير نشطين، أو معطّلة عضويتهم، أو لا يملك دورهم صلاحية
+ * الاعتماد، أو لم يدخلوا المنصة بعد فلا دور لهم. المدير نفسه يبقى قادراً متى صار مؤهّلاً.
+ */
+export async function unavailableManagers(ids: (string | null)[]): Promise<Set<string>> {
+  const wanted = [...new Set(ids.filter((x): x is string => Boolean(x)))]
+  if (!wanted.length) return new Set()
+  const db = getDb()
+  const people = await db
+    .select({ id: schema.employees.id, email: schema.employees.email, status: schema.employees.status })
+    .from(schema.employees)
+    .where(inArray(schema.employees.id, wanted))
+  const members = people.length
+    ? await db
+        .select({ email: schema.members.email, role: schema.members.role, isActive: schema.members.isActive })
+        .from(schema.members)
+        .where(inArray(schema.members.email, [...new Set(people.flatMap((p) => [p.email, p.email.toLowerCase()]))]))
+    : []
+  const roleOf = new Map(members.map((m) => [(m.email ?? "").toLowerCase(), m]))
+  const out = new Set(wanted.filter((id) => !people.some((p) => p.id === id)))
+  for (const p of people) {
+    const m = roleOf.get(p.email.toLowerCase())
+    const role = m?.role
+    if (p.status !== "active" || !m || m.isActive !== 1 || !isRole(role) || !can(role, "team.approve")) out.add(p.id)
+  }
+  return out
+}
+
 /** ما ينتظر هذا المستخدم الآن: الخطوة الحالية من كل موضوع، وله أن يبتّ فيها. */
 export async function pendingFor(
   user: CurrentUser,
@@ -43,20 +72,23 @@ export async function pendingFor(
   const db = getDb()
   const hr = user.role === "hr" || user.role === "admin"
   const mine = and(eq(schema.approvals.approverRole, "manager"), eq(schema.approvals.approverId, user.employee.id))
+  // الموارد البشرية ترى خطوات المدير أيضاً لتتولّى ما تعذّر على صاحبه
   const candidates = await db
     .select()
     .from(schema.approvals)
-    .where(and(eq(schema.approvals.decision, "pending"), hr ? or(mine, eq(schema.approvals.approverRole, "hr")) : mine))
+    .where(and(eq(schema.approvals.decision, "pending"), hr ? undefined : mine))
 
   const out: ApprovalRow[] = []
   for (const type of ["leave", "request", "attendance_correction"] as const) {
     const ids = [...new Set(candidates.filter((c) => c.subjectType === type).map((c) => c.subjectId))]
     const [steps, owners] = await Promise.all([stepsBySubject(type, ids), subjectEmployees(type, ids)])
-    for (const id of ids) {
-      const cur = currentStep(steps.get(id) ?? [])
+    const current = ids.map((id) => ({ id, cur: currentStep(steps.get(id) ?? []) }))
+    const unavailable = hr ? await unavailableManagers(current.map((c) => (c.cur?.approverRole === "manager" ? c.cur.approverId : null))) : new Set<string>()
+    for (const { id, cur } of current) {
       const employeeId = owners.get(id)
       if (!cur || !employeeId) continue
-      if (canAct(cur, { employeeId: user.employee.id, role: user.role }, employeeId)) out.push(cur)
+      const stalled = cur.approverRole === "manager" && (!cur.approverId || unavailable.has(cur.approverId))
+      if (canAct(cur, { employeeId: user.employee.id, role: user.role }, employeeId, stalled)) out.push(cur)
     }
   }
   return out.sort((a, b) => a.createdAt - b.createdAt)

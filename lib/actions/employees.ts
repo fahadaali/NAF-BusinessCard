@@ -121,7 +121,7 @@ export async function createEmployee(_: EmployeeFormState, formData: FormData): 
   if (Object.keys(dup).length) return { ok: false, fieldErrors: dup }
 
   const id = newId("emp_")
-  const cardSlug = await uniqueSlug(slugify(data.nameEn ?? "") || data.employeeNo)
+  const cardSlug = await uniqueSlug(slugify(data.nameEn ?? "") || slugify(data.employeeNo) || "card")
   const photoKey = await storePhoto(id, formData)
 
   await getDb()
@@ -158,7 +158,7 @@ export async function updateEmployee(
   await audit({ actorId: actor.userId, action: "employee.update", entity: "employee", entityId: id, before, after: data })
 
   // ما يظهر على البطاقة تغيّر؟ حدّث بطاقة المحفظة.
-  const cardFields = ["nameAr", "nameEn", "titleAr", "titleEn", "mobile", "workPhone", "email", "cardCategoryId", "status"] as const
+  const cardFields = ["nameAr", "nameEn", "titleAr", "titleEn", "departmentId", "mobile", "workPhone", "email", "cardCategoryId", "status"] as const
   if (cardFields.some((f) => before[f] !== data[f]) || photoKey !== before.photoKey) {
     await enqueueWalletUpdate([id])
   }
@@ -280,6 +280,7 @@ export async function importEmployees(_: ImportState, formData: FormData): Promi
   const pendingManagers: { id: string; managerNo: string }[] = []
   let created = 0
   let updated = 0
+  const touched: string[] = []
 
   for (let i = 0; i < rows.length; i++) {
     const rec: Record<string, string> = {}
@@ -307,8 +308,15 @@ export async function importEmployees(_: ImportState, formData: FormData): Promi
       gender: "gender", hire_date: "hireDate", contract_type: "contractType",
       contract_end: "contractEnd", iban: "iban", bank_name: "bankName",
     }
-    for (const [col, key] of Object.entries(map)) form.set(key, rec[col] ?? "")
-    form.set("departmentId", departmentId ?? "")
+    // موظفٌ موجود: الخلية الفارغة أو العمود الغائب يُبقيان القيمة كما هي، ولا يُمسح إلا ما كُتب
+    const prior = byNo.get(rec.employee_no ?? "") as Record<string, unknown> | undefined
+    const provided = new Set<string>()
+    for (const [col, key] of Object.entries(map)) {
+      if (rec[col]) provided.add(key)
+      form.set(key, rec[col] || (prior?.[key] == null ? "" : String(prior[key])))
+    }
+    if (rec.department) provided.add("departmentId")
+    form.set("departmentId", departmentId ?? (prior?.departmentId as string | null) ?? "")
     form.set("gosiApplicable", "1")
     const parsed = parse(form)
     if (!parsed.success) {
@@ -326,15 +334,19 @@ export async function importEmployees(_: ImportState, formData: FormData): Promi
     }
 
     if (current) {
-      await db
-        .update(schema.employees)
-        .set({ ...data, managerId: current.managerId, shiftId: current.shiftId, cardCategoryId: current.cardCategoryId, status: current.status, updatedAt: nowEpoch() })
-        .where(eq(schema.employees.id, current.id))
+      const patch = Object.fromEntries(Object.entries(data).filter(([k]) => provided.has(k)))
+      if (Object.keys(patch).length) {
+        await db
+          .update(schema.employees)
+          .set({ ...patch, updatedAt: nowEpoch() })
+          .where(eq(schema.employees.id, current.id))
+        touched.push(current.id)
+      }
       updated++
       if (rec.manager_employee_no) pendingManagers.push({ id: current.id, managerNo: rec.manager_employee_no })
     } else {
       const id = newId("emp_")
-      const cardSlug = await uniqueSlug(slugify(data.nameEn ?? "") || data.employeeNo)
+      const cardSlug = await uniqueSlug(slugify(data.nameEn ?? "") || slugify(data.employeeNo) || "card")
       await db.insert(schema.employees).values({ ...data, id, cardSlug, managerId: null })
       const row = { ...data, id } as unknown as (typeof existing)[number]
       byNo.set(data.employeeNo, row)
@@ -353,6 +365,7 @@ export async function importEmployees(_: ImportState, formData: FormData): Promi
   }
 
   if (created + updated === 0) return { ok: false, message: T.employee.import.noValidRow, rowErrors }
+  await enqueueWalletUpdate(touched)
   await audit({ actorId: actor.userId, action: "employee.import", entity: "employee", after: { created, updated, errors: rowErrors.length } })
   revalidatePath("/employees")
   const { formatNumber } = await import("@/lib/format")

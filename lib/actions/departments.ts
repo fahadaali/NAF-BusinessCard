@@ -8,6 +8,7 @@ import { assertPermission } from "@/lib/auth/session"
 import { getDb, schema } from "@/lib/db"
 import { newId } from "@/lib/ids"
 import { T } from "@/lib/terms"
+import { enqueueWalletUpdate } from "@/lib/wallet/queue"
 
 export interface DepartmentState {
   ok: boolean
@@ -27,8 +28,25 @@ export async function saveDepartment(id: string | null, _: DepartmentState, form
   if (id && data.parentId === id) data.parentId = null
 
   const db = getDb()
+  if (id && data.parentId) {
+    // لا حلقة في الهيكل: لا يكون القسم أعلى من أحد أسلافه
+    const all = await db.select({ id: schema.departments.id, parentId: schema.departments.parentId }).from(schema.departments)
+    const parentOf = new Map(all.map((d) => [d.id, d.parentId]))
+    const seen = new Set<string>()
+    for (let p: string | null | undefined = data.parentId; p; p = parentOf.get(p)) {
+      if (p === id) return { ok: false, fieldErrors: { parentId: T.departments.cycle } }
+      if (seen.has(p)) break
+      seen.add(p)
+    }
+  }
   if (id) {
+    const before = await db.query.departments.findFirst({ where: eq(schema.departments.id, id) })
     await db.update(schema.departments).set({ ...data, nameAr: data.nameAr }).where(eq(schema.departments.id, id))
+    if (before && before.nameAr !== data.nameAr) {
+      // اسم القسم على بطاقات أعضائه في المحفظة
+      const members = await db.select({ id: schema.employees.id }).from(schema.employees).where(eq(schema.employees.departmentId, id))
+      await enqueueWalletUpdate(members.map((m) => m.id))
+    }
   } else {
     id = newId("dep_")
     await db.insert(schema.departments).values({ ...data, id, nameAr: data.nameAr })

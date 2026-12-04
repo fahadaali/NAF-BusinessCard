@@ -34,7 +34,7 @@ const GROUPS: NavGroup[] = [
     label: T.navGroups.people,
     items: [
       { href: "/approvals", label: T.nav.approvals, icon: "ListChecks", permission: "team.approve" },
-      { href: "/employees", label: T.nav.employees, icon: "Users", permission: "employees.view" },
+      { href: "/employees", label: T.nav.employees, icon: "Users", permission: "team.view" }, // المدير يرى فريقه المباشر
       { href: "/departments", label: T.nav.departments, icon: "Network", permission: "employees.manage" },
     ],
   },

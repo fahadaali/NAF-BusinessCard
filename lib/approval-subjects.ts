@@ -140,6 +140,21 @@ export async function finalize(type: SubjectType, id: string, result: "approved"
       .where(and(eq(schema.leaveRequests.id, id), eq(schema.leaveRequests.status, "pending")))
       .returning()
     const leave = updated[0]
+    if (result === "approved" && leave && payTiers) {
+      // اعتُمدت مرضيةٌ تسبق مرضياتٍ معتمدة قبلها: تُعاد أدوار اللاحقة فلا يتجاوز الأجر الكامل حدّه — م117
+      const live = (await liveLeaves(leave.employeeId)).filter((l) => l.status === "approved")
+      const sickIds = new Set((await db.select({ id: schema.leaveTypes.id }).from(schema.leaveTypes).where(eq(schema.leaveTypes.kind, "sick"))).map((t) => t.id))
+      const later = live
+        .filter((l) => sickIds.has(l.leaveTypeId) && l.id !== leave.id && l.startDate > leave.startDate)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))
+      for (const l of later) {
+        const { usedBefore } = sickUsedBefore(live, sickIds, l.startDate, l.id)
+        await db
+          .update(schema.leaveRequests)
+          .set({ payTiers: JSON.stringify(sickPayTiers(usedBefore, l.days)) })
+          .where(eq(schema.leaveRequests.id, l.id))
+      }
+    }
     if (result === "approved" && leave) {
       // إجازة اعتُمدت بعد إقفال أيامها: الغياب الذي كتبه الإقفال يصير إجازة، فلا يُخصم مرتين
       await db
