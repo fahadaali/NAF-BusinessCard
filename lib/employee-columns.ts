@@ -1,0 +1,27 @@
+// أعمدة ملف الاستيراد والتصدير. الرؤوس بالإنجليزية عمداً: هي مفاتيح لا نصوص
+// واجهة، وتبقى ثابتة مهما تغيّرت التسميات.
+export const EMPLOYEE_COLUMNS = [
+  "employee_no",
+  "email",
+  "name_ar",
+  "name_en",
+  "title_ar",
+  "title_en",
+  "department",
+  "manager_employee_no",
+  "mobile",
+  "work_phone",
+  "nationality",
+  "id_type",
+  "id_number",
+  "id_expiry",
+  "passport_no",
+  "passport_expiry",
+  "birth_date",
+  "gender",
+  "hire_date",
+  "contract_type",
+  "contract_end",
+  "iban",
+  "bank_name",
+] as const

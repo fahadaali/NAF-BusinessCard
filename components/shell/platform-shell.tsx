@@ -28,6 +28,7 @@ import { T } from "@/lib/terms"
 import type { NavGroup } from "./nav"
 
 export interface ShellUser {
+  profileHref: string
   name: string | null
   email: string
   roleLabel: string
@@ -108,6 +109,7 @@ export function PlatformShell({
               name={user.name}
               email={user.email}
               role={user.roleLabel}
+              items={[{ label: T.nav.profile, href: user.profileHref }]}
               appearance={<ThemeToggle />}
               onLogout={logout}
             />
