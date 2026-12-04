@@ -88,6 +88,7 @@ export async function punch(_: FormState, formData: FormData): Promise<FormState
   }
 
   revalidatePath("/attendance")
+  revalidatePath("/")
   const message = kind === "in" ? A.checkedIn : A.checkedOut
   if (lat === null) return done(`${message}. ${A.noLocation}`)
   if (!match.inside && match.distanceM !== null) {
