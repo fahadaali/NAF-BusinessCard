@@ -130,7 +130,17 @@ export const salaryComponents = sqliteTable(
 export const leaveTypes = sqliteTable("leave_types", {
   id: text("id").primaryKey(),
   nameAr: text("name_ar").notNull(),
+  // annual: رصيد سنوي · event: لكل واقعة حدٌّ أقصى · sick: أدوار نظام العمل م117
+  // once: مرة في الخدمة · open: بلا رصيد (بدون أجر، امتحان)
+  kind: text("kind").notNull().default("event"),
   annualDays: real("annual_days").notNull().default(0),
+  seniorDays: real("senior_days"), // السنوية بعد مدة خدمة
+  seniorAfterYears: integer("senior_after_years"),
+  minServiceYears: real("min_service_years"),
+  gender: text("gender"), // null | female
+  excludeHolidays: integer("exclude_holidays").notNull().default(0),
+  legalRef: text("legal_ref"),
+  sortOrder: integer("sort_order").notNull().default(0),
   accrual: text("accrual").notNull().default("yearly"), // yearly | monthly | none
   paid: integer("paid").notNull().default(1),
   requiresAttachment: integer("requires_attachment").notNull().default(0),
@@ -162,6 +172,7 @@ export const leaveRequests = sqliteTable(
     days: real("days").notNull(),
     reason: text("reason"),
     attachmentKey: text("attachment_key"),
+    payTiers: text("pay_tiers"), // للمرضية: {"full":n,"threeQuarter":n,"unpaid":n} — يقرؤها المسير
     status: text("status").notNull().default("pending"), // pending | approved | rejected | cancelled
     createdAt: integer("created_at").notNull().default(now),
   },
@@ -264,6 +275,9 @@ export const letters = sqliteTable("letters", {
   ref: text("ref").primaryKey(),
   requestId: text("request_id").notNull(),
   employeeId: text("employee_id").notNull(),
+  // لقطة وقت الإصدار: صفحة التحقق تعرض ما صدر لا ما تغيّر بعده
+  employeeName: text("employee_name").notNull().default(""),
+  typeName: text("type_name").notNull().default(""),
   body: text("body").notNull(),
   issuedBy: text("issued_by"),
   issuedAt: integer("issued_at").notNull().default(now),

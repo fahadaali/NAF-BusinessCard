@@ -1,6 +1,6 @@
 import "server-only"
 import { cache } from "react"
-import { headers } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { eq } from "drizzle-orm"
 
@@ -40,15 +40,17 @@ async function readIdentity(): Promise<Identity | null> {
   // `next dev` لا يمرّ بالبوّابة. في التطوير وحده يُعامَل بريدٌ محدّد كأنه داخل.
   if (process.env.NODE_ENV === "development") {
     const env = getEnv() as CloudflareEnv & { DEV_USER_EMAIL?: string; DEV_USER_ROLE?: string }
-    if (env.DEV_USER_EMAIL) {
+    // كوكي naf-dev-user يبدّل المستخدم لتجربة الأدوار دون إعادة تشغيل الخادم — في التطوير وحده.
+    const devEmail = (await cookies()).get("naf-dev-user")?.value || env.DEV_USER_EMAIL
+    if (devEmail) {
       // الدور من جدول الأعضاء كما في الإنتاج، وإلا DEV_USER_ROLE.
       const member = await getDb().query.members.findFirst({
-        where: eq(schema.members.email, env.DEV_USER_EMAIL.toLowerCase()),
+        where: eq(schema.members.email, devEmail.toLowerCase()),
       })
       return {
-        id: member?.userId ?? `dev:${env.DEV_USER_EMAIL}`,
+        id: member?.userId ?? `dev:${devEmail}`,
         role: member?.role ?? env.DEV_USER_ROLE ?? "employee",
-        email: env.DEV_USER_EMAIL,
+        email: devEmail,
         name: null,
       }
     }
