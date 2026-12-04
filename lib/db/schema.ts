@@ -69,6 +69,8 @@ export const employees = sqliteTable(
     mobile: text("mobile"),
     workPhone: text("work_phone"),
     nationality: text("nationality"),
+    // فئة التأمينات الاجتماعية: saudi_old | saudi_new | non_saudi | exempt — تحدّدها الموارد البشرية
+    gosiClass: text("gosi_class"),
     idType: text("id_type"), // national | iqama
     idNumber: text("id_number"),
     idExpiry: text("id_expiry"),
@@ -301,6 +303,7 @@ export const payrollRuns = sqliteTable(
     status: text("status").notNull().default("draft"), // draft | review | approved | closed
     totalNet: integer("total_net").notNull().default(0),
     createdBy: text("created_by"),
+    submittedBy: text("submitted_by"),
     approvedBy: text("approved_by"),
     closedAt: integer("closed_at"),
     createdAt: integer("created_at").notNull().default(now),
@@ -336,6 +339,10 @@ export const payrollItems = sqliteTable(
     unpaidLeaveDeduction: integer("unpaid_leave_deduction").notNull().default(0),
     gosiEmployee: integer("gosi_employee").notNull().default(0),
     gosiEmployer: integer("gosi_employer").notNull().default(0),
+    gosiBase: integer("gosi_base").notNull().default(0),
+    paidDays: integer("paid_days").notNull().default(30),
+    // عدّلت الموارد البشرية الخصومات المقترحة فلا يكتبها إعادة الاحتساب
+    edited: integer("edited").notNull().default(0),
     net: integer("net").notNull().default(0),
     details: text("details"), // JSON
   },

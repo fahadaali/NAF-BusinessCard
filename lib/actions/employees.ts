@@ -53,12 +53,18 @@ const employeeInput = z.object({
   status: z.enum(["active", "suspended", "terminated"]).default("active"),
   iban: optionalText,
   bankName: optionalText,
+  gosiClass: z
+    .enum(["saudi_old", "saudi_new", "non_saudi", "exempt", ""])
+    .transform((v) => v || null)
+    .optional(),
   gosiApplicable: z
     .string()
     .optional()
     .transform((v) => (v === "on" || v === "1" ? 1 : 0)),
   cardCategoryId: optionalText,
 })
+  // فئة التأمينات هي المرجع؛ العمود القديم gosiApplicable يُشتقّ منها متى حُدّدت
+  .transform((d) => (d.gosiClass ? { ...d, gosiApplicable: d.gosiClass === "exempt" ? 0 : 1 } : d))
 
 export type EmployeeFormState = {
   ok: boolean

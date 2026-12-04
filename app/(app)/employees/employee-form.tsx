@@ -38,6 +38,7 @@ export interface EmployeeValues {
   iban?: string | null
   bankName?: string | null
   gosiApplicable?: number | null
+  gosiClass?: string | null
   cardCategoryId?: string | null
 }
 
@@ -155,15 +156,11 @@ export function EmployeeForm({
         <FieldGrid>
           {text("iban", F.iban, { dir: "ltr" })}
           {text("bankName", F.bankName)}
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="gosiApplicable"
-              defaultChecked={values.gosiApplicable !== 0}
-              className="size-4 accent-primary"
-            />
-            {F.gosiApplicable}
-          </label>
+          {select(
+            "gosiClass",
+            T.payroll.settings.classLabel,
+            (["saudi_old", "saudi_new", "non_saudi", "exempt"] as const).map((c) => ({ id: c, label: T.payroll.settings.class[c] })),
+          )}
         </FieldGrid>
       </FormSection>
 

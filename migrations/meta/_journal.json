@@ -29,6 +29,13 @@
       "when": 1796357336100,
       "tag": "0003_attendance_geo",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796358551778,
+      "tag": "0004_payroll",
+      "breakpoints": true
     }
   ]
 }
