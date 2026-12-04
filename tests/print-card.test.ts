@@ -25,9 +25,9 @@ describe("بطاقة الطباعة", () => {
     expect(logoFor("#233143", "o")).toBe("o/brand/naf-logo-dark.svg")
     expect(logoFor("#F5F5F5", "o")).toBe("o/brand/naf-logo.svg")
   })
-  it("مقاس CR80 مع هامش القصّ، وعدد الصفحات بعدد الأوجه", () => {
+  it("مقاس CR80 طولياً مع هامش القصّ، وعدد الصفحات بعدد الأوجه", () => {
     const two = printCardsDocument({ cards: [input, input], sides: 2, origin: "o" })
-    expect(two).toContain("@page { size: 91.6mm 59.98mm; margin: 0; }")
+    expect(two).toContain("@page { size: 59.98mm 91.6mm; margin: 0; }")
     expect(two.match(/<section class="page/g)).toHaveLength(4)
     const one = printCardsDocument({ cards: [input, input], sides: 1, origin: "o" })
     expect(one.match(/<section class="page/g)).toHaveLength(2)

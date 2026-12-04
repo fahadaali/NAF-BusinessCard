@@ -1,4 +1,5 @@
-// بطاقة العمل البلاستيكية للطباعة — مقاس CR80 (85.6 × 53.98 ملم) مع هامش قصّ 3 ملم.
+// بطاقة العمل البلاستيكية للطباعة — مقاس CR80 طولياً (53.98 × 85.6 ملم) مع هامش قصّ 3 ملم.
+// الاتجاه الطولي قرار ناف للبطاقتين المطبوعة والرقمية.
 //
 // قيم حرفية عن قصد: الوثيقة تُفتح في نافذتها وتُرسل إلى طابعة بطاقات أو مطبعة،
 // فلا تقرأ رموز المظهر وتبقى فاتحة مهما كان وضع القارئ — استثناء الطباعة في
@@ -15,7 +16,7 @@ export { luminance }
 
 export type PrintSides = 1 | 2
 
-export const CR80 = { width: 85.6, height: 53.98, bleed: 3, safe: 3 }
+export const CR80 = { width: 53.98, height: 85.6, bleed: 3, safe: 3 }
 
 export interface PrintCardInput {
   card: PublicCard
@@ -66,8 +67,10 @@ export function printCardsDocument(input: { cards: PrintCardInput[]; sides: Prin
       const logo = logoFor(bg, input.origin)
       if (input.sides === 1) {
         return `<section class="page front single" style="background:${bg};color:${fg}">
-  <div class="row top">${identity(card)}<img class="logo" src="${escapeHtml(logo)}" alt=""></div>
-  <div class="row">${contacts(card)}<div class="qr small">${qr(qrSvg)}</div></div>
+  <img class="logo" src="${escapeHtml(logo)}" alt="">
+  ${identity(card)}
+  <div class="qr small">${qr(qrSvg)}</div>
+  ${contacts(card)}
 </section>`
       }
       return `<section class="page front" style="background:${bg};color:${fg}">
@@ -75,7 +78,8 @@ export function printCardsDocument(input: { cards: PrintCardInput[]; sides: Prin
   ${identity(card)}
 </section>
 <section class="page back">
-  <div class="row">${contacts(card)}<div class="qr">${qr(qrSvg)}</div></div>
+  <div class="qr">${qr(qrSvg)}</div>
+  ${contacts(card)}
   <div class="url"><bdi dir="ltr">${escapeHtml(url.replace(/^https?:\/\//, ""))}</bdi></div>
 </section>`
     })
@@ -105,24 +109,26 @@ export function printCardsDocument(input: { cards: PrintCardInput[]; sides: Prin
   body { font-family: "IBM Plex Sans Arabic", sans-serif; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .page { position: relative; width: ${pw}mm; height: ${ph}mm; padding: ${inset}mm; overflow: hidden; background: #ffffff; color: #1a1f24; display: flex; flex-direction: column; break-after: page; margin: 6mm auto; }
   .page:last-child { break-after: auto; }
-  .logo { height: 12mm; align-self: flex-start; }
-  .identity { margin-block-start: auto; }
-  .name { font-size: 12pt; font-weight: 700; }
-  .name-en { font-size: 8pt; opacity: 0.85; text-align: end; }
-  .title { font-size: 8.5pt; margin-block-start: 0.6mm; }
-  .dept { font-size: 7.5pt; opacity: 0.85; }
-  .row { display: flex; align-items: flex-end; justify-content: space-between; gap: 3mm; margin-block-start: auto; }
-  .back .row { margin-block: auto; }
-  .contacts { font-size: 7.5pt; display: grid; gap: 0.8mm; }
+  .page { align-items: center; text-align: center; }
+  .logo { height: 16mm; }
+  .identity { margin-block: auto; }
+  .name { font-size: 13pt; font-weight: 700; line-height: 1.4; }
+  .name-en { font-size: 8pt; opacity: 0.85; }
+  .title { font-size: 9pt; margin-block-start: 1.5mm; }
+  .dept { font-size: 8pt; opacity: 0.85; }
+  .contacts { font-size: 7.5pt; display: grid; gap: 1.2mm; }
   .contacts span { display: block; font-size: 6pt; opacity: 0.7; }
-  .qr svg { width: 26mm; height: 26mm; display: block; background: #ffffff; }
-  .qr.small svg { width: 16mm; height: 16mm; }
-  .single .top { align-items: flex-start; margin-block: 0; }
-  .single .identity { margin: 0; }
-  .single .logo { height: 10mm; }
-  .single .name { font-size: 11pt; }
-  .single .contacts { font-size: 6.5pt; }
-  .url { font-size: 6.5pt; text-align: center; opacity: 0.7; }
+  .qr svg { width: 34mm; height: 34mm; display: block; background: #ffffff; }
+  .back .qr { margin-block: auto 4mm; }
+  .back .contacts { margin-block-end: auto; }
+  .single .logo { height: 12mm; }
+  .single .identity { margin-block: 3mm 2mm; }
+  .single .name { font-size: 11.5pt; }
+  .single .qr { margin-block: auto 2mm; }
+  .single .qr svg { width: 21mm; height: 21mm; }
+  .single .contacts { font-size: 6.5pt; gap: 0.6mm; }
+  .single .contacts span { display: inline; font-size: 5.5pt; margin-inline-end: 1mm; }
+  .url { font-size: 6.5pt; opacity: 0.7; }
   bdi { unicode-bidi: isolate; }
   /* على الشاشة فقط: خط القصّ وحدّ الأمان للمراجعة قبل الإرسال */
   .page::before, .page::after { content: ""; position: absolute; pointer-events: none; }

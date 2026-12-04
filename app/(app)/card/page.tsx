@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { Input, Textarea } from "@/components/common/controls"
 import { ActionForm, FormField, SubmitBar } from "@/components/common/action-form"
 import { PageHeader } from "@/components/common/page-header"
+import { NafLogo } from "@/components/naf-logo"
 import { CardShare } from "@/components/card/card-share"
 import { CardStats } from "@/components/card/stats"
 import { ContactsTable } from "@/components/card/contacts-table"
@@ -18,6 +19,7 @@ import { asRange, cardOf, categoryFor, originOf, scanStats } from "@/lib/card-se
 import { contactsOf } from "@/lib/contacts"
 import { formatPhone } from "@/lib/format"
 import { qrSvg } from "@/lib/qr"
+import { CR80, logoFor } from "@/lib/print-card"
 import { getEnv } from "@/lib/db"
 import { walletStatus } from "@/lib/wallet/sync"
 import type { WalletEnv } from "@/lib/wallet/config"
@@ -68,27 +70,34 @@ export default async function MyCardPage({ searchParams }: { searchParams: Promi
               {card && (
                 // معاينة بطاقة المحفظة بألوان فئتها: بيانات تُرسل إلى Apple وGoogle Wallet
                 // بصيغتهما، فتُعرض كما ستظهر هناك لا بألوان المظهر — كمعاينة البريد في CLAUDE.md §1.
+                // الاتجاه طوليّ بنسبة CR80 نفسها التي تُطبع بها البطاقة البلاستيكية (قرار ناف).
                 <div
-                  className="rounded-xl p-5 flex flex-col gap-4 min-h-48"
-                  style={category ? { background: category.bgColor, color: category.fgColor } : undefined}
+                  className="w-56 self-center rounded-xl p-5 flex flex-col items-center gap-3 text-center border border-border"
+                  style={{
+                    aspectRatio: `${CR80.width} / ${CR80.height}`,
+                    ...(category ? { background: category.bgColor, color: category.fgColor } : {}),
+                  }}
                 >
-                  <p className="text-sm font-medium">{C.org}</p>
-                  <div className="flex items-center gap-4">
-                    {card.hasPhoto && (
-                      // eslint-disable-next-line @next/next/no-img-element -- صورة من R2
-                      <img src={`/c/${card.slug}/photo`} alt="" className="size-16 rounded-full object-cover" />
-                    )}
-                    <div>
-                      <p className="text-xl font-bold">{card.nameAr}</p>
-                      {card.titleAr && <p>{card.titleAr}</p>}
-                      {card.departmentAr && <p className="text-sm">{card.departmentAr}</p>}
-                    </div>
+                  {category ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- شعار يتبع لون الفئة لا وضع المظهر
+                    <img src={logoFor(category.bgColor, "")} alt={C.org} className="h-14" />
+                  ) : (
+                    <NafLogo className="h-14" />
+                  )}
+                  {card.hasPhoto && (
+                    // eslint-disable-next-line @next/next/no-img-element -- صورة من R2
+                    <img src={`/c/${card.slug}/photo`} alt="" className="size-16 rounded-full object-cover" />
+                  )}
+                  <div className="my-auto">
+                    <p className="text-lg font-bold">{card.nameAr}</p>
+                    {card.titleAr && <p className="text-sm">{card.titleAr}</p>}
+                    {card.departmentAr && <p className="text-xs">{card.departmentAr}</p>}
                   </div>
-                  <dl className="grid gap-1 text-sm">
-                    {card.workPhone && <bdi dir="ltr" className="text-start">{formatPhone(card.workPhone)}</bdi>}
-                    {card.mobile && <bdi dir="ltr" className="text-start">{formatPhone(card.mobile)}</bdi>}
-                    <bdi dir="ltr" className="text-start">{card.email}</bdi>
-                  </dl>
+                  <div className="grid gap-0.5 text-xs">
+                    {card.workPhone && <bdi dir="ltr">{formatPhone(card.workPhone)}</bdi>}
+                    {card.mobile && <bdi dir="ltr">{formatPhone(card.mobile)}</bdi>}
+                    <bdi dir="ltr" className="break-all">{card.email}</bdi>
+                  </div>
                 </div>
               )}
               {card && url && <CardShare url={url} svg={qrSvg(url, C.qr)} fileName={card.slug} />}
