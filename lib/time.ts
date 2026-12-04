@@ -1,0 +1,36 @@
+// المنصة تعمل بتوقيت الرياض (UTC+3 بلا توقيت صيفي)، والخادم على UTC.
+// هذه الدوال تُستعمل في الخادم وحده قبل تمرير القيمة إلى دوال naf-format.
+const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000
+
+/** لحظةٌ بالثواني → Date تُقرأ حقولها (getHours…) بتوقيت الرياض على خادم UTC. */
+export function riyadhClock(epochSeconds: number): Date {
+  return new Date(epochSeconds * 1000 + RIYADH_OFFSET_MS)
+}
+
+/** تاريخ اليوم في الرياض بصيغة YYYY-MM-DD. */
+export function todayRiyadh(now: Date = new Date()): string {
+  return new Date(now.getTime() + RIYADH_OFFSET_MS).toISOString().slice(0, 10)
+}
+
+/** دقائق منذ منتصف الليل في الرياض للحظةٍ بالثواني. */
+export function riyadhMinutesOfDay(epochSeconds: number): number {
+  const d = riyadhClock(epochSeconds)
+  return d.getUTCHours() * 60 + d.getUTCMinutes()
+}
+
+/** يوم الأسبوع في الرياض لتاريخ YYYY-MM-DD: 0 = الأحد. */
+export function weekday(date: string): number {
+  return new Date(`${date}T00:00:00Z`).getUTCDay()
+}
+
+/** كل التواريخ من start إلى end شاملةً. */
+export function eachDate(start: string, end: string): string[] {
+  const out: string[] = []
+  const d = new Date(`${start}T00:00:00Z`)
+  const last = new Date(`${end}T00:00:00Z`)
+  while (d <= last) {
+    out.push(d.toISOString().slice(0, 10))
+    d.setUTCDate(d.getUTCDate() + 1)
+  }
+  return out
+}

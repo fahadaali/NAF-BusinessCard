@@ -25,7 +25,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { href: "/leaves", label: T.nav.leaves, icon: "CalendarDays", permission: "self" },
       { href: "/attendance", label: T.nav.attendance, icon: "Fingerprint", permission: "self" },
-      { href: "/requests", label: T.nav.requests, icon: "FilePen", permission: "self" },
+      { href: "/requests", label: T.nav.requests, icon: "ClipboardList", permission: "self" },
       { href: "/payslips", label: T.nav.payslips, icon: "HandCoins", permission: "self" },
       { href: "/card", label: T.nav.myCard, icon: "IdCard", permission: "self" },
     ],

@@ -1,7 +1,7 @@
 import {
   CalendarDays,
   Fingerprint,
-  FilePen,
+  ClipboardList,
   HandCoins,
   House,
   IdCard,
@@ -17,7 +17,7 @@ import {
 const ICONS: Record<string, LucideIcon> = {
   CalendarDays,
   Fingerprint,
-  FilePen,
+  ClipboardList,
   HandCoins,
   House,
   IdCard,
