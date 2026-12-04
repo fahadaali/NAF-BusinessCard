@@ -12,7 +12,7 @@ import { T } from "../terms"
 import { appleConfig, apnsConfig, googleConfig, publicOrigin, type WalletEnv } from "./config"
 import { buildPkpass, newAuthToken, type PassContent } from "./apple"
 import { pushPassUpdate } from "./apns"
-import { accessToken, genericObject, patchObject, saveUrl } from "./google"
+import { accessToken, callbackUrlOf, genericObject, patchObject, saveUrl, syncClass } from "./google"
 
 export type Db = DrizzleD1Database<typeof schema>
 export type Platform = "apple" | "google"
@@ -135,7 +135,29 @@ export async function googleSaveUrl(db: Db, env: WalletEnv, employeeId: string):
   const d = await cardData(db, employeeId)
   if (!d?.active) return null
   const pass = await ensurePass(db, employeeId, "google")
+  await ensureGoogleClass(db, cfg, origin)
   return saveUrl(googleObjectFor(d, pass.serial, origin, cfg), cfg, origin)
+}
+
+const CLASS_KEY = "wallet.google.callback"
+
+/**
+ * يضبط رابط الإشعار في فئة Google مرةً لكل رابط ويحفظه في الإعدادات. إن تعذّر
+ * يبقى رابط الحفظ عاملاً ويُعاد في الحفظ التالي — الإشعار وحده ما يتأخر.
+ */
+async function ensureGoogleClass(db: Db, cfg: NonNullable<ReturnType<typeof googleConfig>>, origin: string) {
+  const url = callbackUrlOf(origin)
+  const done = await db.query.settings.findFirst({ where: eq(schema.settings.key, CLASS_KEY) })
+  if (done?.value === url) return
+  try {
+    await syncClass(cfg, await accessToken(cfg), origin)
+    await db
+      .insert(schema.settings)
+      .values({ key: CLASS_KEY, value: url })
+      .onConflictDoUpdate({ target: schema.settings.key, set: { value: url } })
+  } catch (e) {
+    console.warn("google class", String(e))
+  }
 }
 
 export interface SyncReport {

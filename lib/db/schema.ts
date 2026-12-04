@@ -397,6 +397,14 @@ export const passes = sqliteTable("passes", {
   updatedAt: integer("updated_at").notNull().default(now),
 })
 
+// إشعارات Google Wallet المستلمة: nonce يمنع عدّ الإشعار المكرر مرتين
+export const googleCallbacks = sqliteTable("google_callbacks", {
+  nonce: text("nonce").primaryKey(),
+  serial: text("serial").notNull(),
+  eventType: text("event_type").notNull(), // save | del
+  createdAt: integer("created_at").notNull().default(now),
+})
+
 export const appleRegistrations = sqliteTable(
   "apple_registrations",
   {

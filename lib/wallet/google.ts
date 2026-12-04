@@ -24,8 +24,26 @@ export interface GoogleContent {
   active: boolean
 }
 
-export function genericClass(cfg: GoogleConfig) {
-  return { id: classIdOf(cfg) }
+/** رابط إشعار الحفظ والحذف — app/api/public/wallet/google/callback */
+export const callbackUrlOf = (origin: string) => `${origin}/api/public/wallet/google/callback`
+
+export function genericClass(cfg: GoogleConfig, origin: string) {
+  return { id: classIdOf(cfg), callbackOptions: { url: callbackUrlOf(origin) } }
+}
+
+/**
+ * يضبط رابط الإشعار في الفئة إن كانت موجودة، أو ينشئها به. الفئة التي في رابط
+ * الحفظ لا تُحدِّث فئةً موجودة، فيلزم هذا مرةً عند تغيّر الرابط.
+ */
+export async function syncClass(cfg: GoogleConfig, token: string, origin: string): Promise<"patched" | "inserted"> {
+  const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" }
+  const cls = genericClass(cfg, origin)
+  const res = await fetch(`${API}/genericClass/${encodeURIComponent(cls.id)}`, { method: "PATCH", headers, body: JSON.stringify(cls) })
+  if (res.ok) return "patched"
+  if (res.status !== 404) throw new Error(`google class ${res.status}`)
+  const ins = await fetch(`${API}/genericClass`, { method: "POST", headers, body: JSON.stringify(cls) })
+  if (!ins.ok) throw new Error(`google class insert ${ins.status}`)
+  return "inserted"
 }
 
 export function genericObject(c: GoogleContent, cfg: GoogleConfig) {
@@ -60,7 +78,7 @@ export async function saveUrl(object: ReturnType<typeof genericObject>, cfg: Goo
     typ: "savetowallet",
     iat: Math.floor(Date.now() / 1000),
     origins: [origin],
-    payload: { genericClasses: [genericClass(cfg)], genericObjects: [object] },
+    payload: { genericClasses: [genericClass(cfg, origin)], genericObjects: [object] },
   })
   return `https://pay.google.com/gp/v/save/${jwt}`
 }
