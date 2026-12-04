@@ -1,0 +1,203 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+import { and, eq, ne } from "drizzle-orm"
+
+import { audit } from "@/lib/audit"
+import { assertPermission } from "@/lib/auth/session"
+import { getDb, schema } from "@/lib/db"
+import { newId } from "@/lib/ids"
+import { done, fail, str, type FormState } from "@/lib/forms"
+import { formatNumber, isolate } from "@/lib/format"
+import { PHOTO_MAX, PHOTO_TYPES, storePhoto } from "@/lib/photo"
+import { scanImage, ScanUnavailable } from "@/lib/scan"
+import type { ScannedContact } from "@/lib/card"
+import { enqueueWalletUpdate } from "@/lib/wallet/queue"
+import { T } from "@/lib/terms"
+
+const C = T.card
+
+/* ── بطاقتي ── */
+
+export async function saveMyCard(_: FormState, formData: FormData): Promise<FormState> {
+  const user = await assertPermission("self")
+  const photo = formData.get("photo")
+  if (photo instanceof File && photo.size > 0 && (photo.size > PHOTO_MAX || !PHOTO_TYPES.includes(photo.type))) {
+    return fail("", { photo: C.edit.photoInvalid })
+  }
+  const db = getDb()
+  const before = await db.query.employees.findFirst({ where: eq(schema.employees.id, user.employee.id) })
+  if (!before) return fail(T.errors.notFound)
+
+  const values = {
+    cardNameAr: str(formData, "cardNameAr").slice(0, 80) || null,
+    cardNameEn: str(formData, "cardNameEn").slice(0, 80) || null,
+    cardShowMobile: formData.get("cardShowMobile") === "on" ? 1 : 0,
+    photoKey: (await storePhoto(before.id, formData)) ?? before.photoKey,
+  }
+  await db.update(schema.employees).set(values).where(eq(schema.employees.id, before.id))
+  await audit({
+    actorId: user.userId,
+    action: "card.update",
+    entity: "employee",
+    entityId: before.id,
+    before: { cardNameAr: before.cardNameAr, cardNameEn: before.cardNameEn, cardShowMobile: before.cardShowMobile, photoKey: before.photoKey },
+    after: values,
+  })
+  await enqueueWalletUpdate([before.id])
+  revalidatePath("/card")
+  return done(T.success.saved)
+}
+
+/* ── المسح ── */
+
+export type ScanState = { ok: boolean; message?: string; results: ScannedContact[]; nonce?: number }
+
+const SCAN_TYPES = ["image/png", "image/jpeg", "image/webp"]
+const SCAN_MAX = 5 * 1024 * 1024
+
+/** يقرأ حتى 10 صور ويعيد ما قُرئ للمراجعة. لا يُحفظ شيء هنا. */
+export async function scanCards(_: ScanState, formData: FormData): Promise<ScanState> {
+  await assertPermission("self")
+  const files = formData.getAll("images").filter((f): f is File => f instanceof File && f.size > 0)
+  if (files.length === 0) return { ok: false, message: T.errors.required, results: [] }
+  if (files.length > 10) return { ok: false, message: C.scan.tooMany, results: [] }
+  if (files.some((f) => f.size > SCAN_MAX || !SCAN_TYPES.includes(f.type))) {
+    return { ok: false, message: C.scan.badImage, results: [] }
+  }
+
+  const results: ScannedContact[] = []
+  let failed = 0
+  try {
+    for (const f of files) {
+      const r = await scanImage(new Uint8Array(await f.arrayBuffer()), f.type)
+      if (r) results.push(r)
+      else failed++
+    }
+  } catch (e) {
+    if (e instanceof ScanUnavailable) {
+      console.warn("scan unavailable", e.message)
+      return { ok: false, message: C.scan.unavailable, results }
+    }
+    throw e
+  }
+  return {
+    ok: results.length > 0,
+    message: failed ? C.scan.failed(isolate(formatNumber(failed))) : undefined,
+    results,
+    nonce: Date.now(),
+  }
+}
+
+const CONTACT_FIELDS = ["name", "title", "company", "phone", "email", "website"] as const
+
+/** يحفظ ما راجعه الموظف. الحقول متوازية: الصف i من كل حقل جهةٌ واحدة. */
+export async function saveScanned(_: FormState, formData: FormData): Promise<FormState> {
+  const user = await assertPermission("self")
+  const cols = Object.fromEntries(CONTACT_FIELDS.map((f) => [f, formData.getAll(f).map((v) => String(v).trim().slice(0, 200))]))
+  const n = cols.name.length
+  const rows = Array.from({ length: n }, (_, i) =>
+    Object.fromEntries(CONTACT_FIELDS.map((f) => [f, cols[f][i] || null])) as Record<(typeof CONTACT_FIELDS)[number], string | null>,
+  ).filter((r) => r.name || r.company)
+  if (!rows.length) return fail(C.contacts.nameOrCompany)
+  await getDb()
+    .insert(schema.collectedContacts)
+    .values(rows.map((r) => ({ id: newId("cnt_"), employeeId: user.employee.id, source: "scan", ...r })))
+  revalidatePath("/card")
+  return done(C.scan.saved(isolate(formatNumber(rows.length))))
+}
+
+export async function addContact(_: FormState, formData: FormData): Promise<FormState> {
+  const user = await assertPermission("self")
+  const row = Object.fromEntries(CONTACT_FIELDS.map((f) => [f, str(formData, f).slice(0, 200) || null]))
+  if (!row.name && !row.company) return fail("", { name: C.contacts.nameOrCompany })
+  await getDb()
+    .insert(schema.collectedContacts)
+    .values({ id: newId("cnt_"), employeeId: user.employee.id, source: "manual", notes: str(formData, "notes").slice(0, 500) || null, ...row })
+  revalidatePath("/card")
+  return done(T.success.created)
+}
+
+/** يحذف الموظف جهة اتصال جمعها هو. */
+export async function removeContact(id: string): Promise<FormState> {
+  const user = await assertPermission("self")
+  await getDb()
+    .delete(schema.collectedContacts)
+    .where(and(eq(schema.collectedContacts.id, id), eq(schema.collectedContacts.employeeId, user.employee.id)))
+  revalidatePath("/card")
+  return done(C.contacts.removed)
+}
+
+/* ── الإدارة ── */
+
+const HEX = /^#[0-9A-Fa-f]{6}$/
+
+export async function setCardActive(employeeId: string, active: boolean): Promise<FormState> {
+  const user = await assertPermission("cards.manage")
+  await getDb().update(schema.employees).set({ cardActive: active ? 1 : 0 }).where(eq(schema.employees.id, employeeId))
+  await audit({ actorId: user.userId, action: active ? "card.enable" : "card.disable", entity: "employee", entityId: employeeId })
+  await enqueueWalletUpdate([employeeId])
+  revalidatePath("/cards")
+  return done(active ? C.admin.enabled : C.admin.disabled)
+}
+
+export async function setCardCategory(employeeId: string, _: FormState, formData: FormData): Promise<FormState> {
+  const user = await assertPermission("cards.manage")
+  const categoryId = str(formData, "categoryId") || null
+  const db = getDb()
+  if (categoryId && !(await db.query.cardCategories.findFirst({ where: eq(schema.cardCategories.id, categoryId) }))) {
+    return fail(T.errors.notFound)
+  }
+  await db.update(schema.employees).set({ cardCategoryId: categoryId }).where(eq(schema.employees.id, employeeId))
+  await audit({ actorId: user.userId, action: "card.category", entity: "employee", entityId: employeeId, after: { categoryId } })
+  await enqueueWalletUpdate([employeeId])
+  revalidatePath("/cards")
+  return done(T.success.saved)
+}
+
+export async function saveCategory(id: string | null, _: FormState, formData: FormData): Promise<FormState> {
+  const user = await assertPermission("cards.manage")
+  const nameAr = str(formData, "nameAr")
+  const bgColor = str(formData, "bgColor").toUpperCase()
+  const fgColor = str(formData, "fgColor").toUpperCase()
+  const errors: Record<string, string> = {}
+  if (!nameAr) errors.nameAr = T.errors.required
+  if (!HEX.test(bgColor)) errors.bgColor = C.admin.badColor
+  if (!HEX.test(fgColor)) errors.fgColor = C.admin.badColor
+  if (Object.keys(errors).length) return fail("", errors)
+
+  const db = getDb()
+  const values = { nameAr, bgColor, fgColor }
+  if (id === null) {
+    const all = await db.select({ id: schema.cardCategories.id }).from(schema.cardCategories)
+    if (all.length >= 5) return fail(C.admin.maxCategories)
+    const newCat = newId("cat_")
+    await db.insert(schema.cardCategories).values({ id: newCat, ...values, sortOrder: all.length, isDefault: all.length ? 0 : 1 })
+    await audit({ actorId: user.userId, action: "card_category.create", entity: "card_category", entityId: newCat, after: values })
+    revalidatePath("/cards")
+    return done(T.success.created)
+  }
+  const before = await db.query.cardCategories.findFirst({ where: eq(schema.cardCategories.id, id) })
+  if (!before) return fail(T.errors.notFound)
+  await db.update(schema.cardCategories).set(values).where(eq(schema.cardCategories.id, id))
+  await audit({ actorId: user.userId, action: "card_category.update", entity: "card_category", entityId: id, before, after: values })
+  // لون الفئة على بطاقات المحفظة: حدّث كل من فيها، ومن بلا فئة إن كانت الافتراضية
+  const members = await db
+    .select({ id: schema.employees.id })
+    .from(schema.employees)
+    .where(before.isDefault ? undefined : eq(schema.employees.cardCategoryId, id))
+  await enqueueWalletUpdate(members.map((m) => m.id))
+  revalidatePath("/cards")
+  return done(T.success.saved)
+}
+
+export async function makeDefaultCategory(id: string): Promise<FormState> {
+  const user = await assertPermission("cards.manage")
+  const db = getDb()
+  if (!(await db.query.cardCategories.findFirst({ where: eq(schema.cardCategories.id, id) }))) return fail(T.errors.notFound)
+  await db.update(schema.cardCategories).set({ isDefault: 0 }).where(ne(schema.cardCategories.id, id))
+  await db.update(schema.cardCategories).set({ isDefault: 1 }).where(eq(schema.cardCategories.id, id))
+  await audit({ actorId: user.userId, action: "card_category.default", entity: "card_category", entityId: id })
+  revalidatePath("/cards")
+  return done(T.success.saved)
+}

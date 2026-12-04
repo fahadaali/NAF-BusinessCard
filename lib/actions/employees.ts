@@ -12,6 +12,7 @@ import { newId, nowEpoch } from "@/lib/ids"
 import { enqueueWalletUpdate } from "@/lib/wallet/queue"
 import { T } from "@/lib/terms"
 import { slugify } from "@/lib/slug"
+import { storePhoto } from "@/lib/photo"
 
 const optionalText = z
   .string()
@@ -108,15 +109,6 @@ async function uniqueSlug(base: string, exceptId?: string): Promise<string> {
     if (!hit || hit.id === exceptId) return slug
     slug = `${base}-${i}`
   }
-}
-
-async function storePhoto(employeeId: string, formData: FormData): Promise<string | null> {
-  const file = formData.get("photo")
-  if (!(file instanceof File) || file.size === 0) return null
-  if (file.size > 2 * 1024 * 1024 || !["image/png", "image/jpeg"].includes(file.type)) return null
-  const key = `photos/${employeeId}/${nowEpoch()}`
-  await getEnv().FILES.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } })
-  return key
 }
 
 export async function createEmployee(_: EmployeeFormState, formData: FormData): Promise<EmployeeFormState> {

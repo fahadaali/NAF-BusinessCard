@@ -1,0 +1,202 @@
+import { headers } from "next/headers"
+import { Download, Info, TriangleAlert } from "lucide-react"
+
+import { Page } from "@/components/ui/app-shell"
+import { Alert } from "@/components/ui/alert"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { buttonVariants } from "@/components/ui/button"
+import { Input, Textarea } from "@/components/common/controls"
+import { ActionForm, FormField, SubmitBar } from "@/components/common/action-form"
+import { PageHeader } from "@/components/common/page-header"
+import { CardShare } from "@/components/card/card-share"
+import { CardStats } from "@/components/card/stats"
+import { ContactsTable } from "@/components/card/contacts-table"
+import { Scanner } from "@/components/card/scanner"
+import { addContact, saveMyCard } from "@/lib/actions/card"
+import { requireUser } from "@/lib/auth/session"
+import { asRange, cardOf, categoryFor, originOf, scanStats } from "@/lib/card-server"
+import { contactsOf } from "@/lib/contacts"
+import { formatPhone } from "@/lib/format"
+import { qrSvg } from "@/lib/qr"
+import { cn } from "@/lib/utils"
+import { T } from "@/lib/terms"
+
+const C = T.card
+const E = C.edit
+const F = C.contacts
+
+export default async function MyCardPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+  const user = await requireUser()
+  const employee = user.employee
+  const range = asRange((await searchParams).range)
+  const [card, category, stats, contacts, h] = await Promise.all([
+    cardOf(employee),
+    categoryFor(employee.cardCategoryId),
+    scanStats(range, [employee.id]),
+    contactsOf(employee.id),
+    headers(),
+  ])
+  const url = card ? `${originOf(h)}/c/${card.slug}` : null
+
+  return (
+    <Page width="wide">
+      <PageHeader title={C.title} />
+      <div className="flex flex-col gap-6">
+        {!employee.cardActive && (
+          <Alert variant="warning" className="flex items-start gap-2">
+            <TriangleAlert aria-hidden="true" size={20} />
+            <span>{C.inactive}</span>
+          </Alert>
+        )}
+        {!card && (
+          <Alert variant="info" className="flex items-start gap-2">
+            <Info aria-hidden="true" size={20} />
+            <span>{C.noSlug}</span>
+          </Alert>
+        )}
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>{C.preview}</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-6">
+              {card && (
+                // معاينة بطاقة المحفظة بألوان فئتها: بيانات تُرسل إلى Apple وGoogle Wallet
+                // بصيغتهما، فتُعرض كما ستظهر هناك لا بألوان المظهر — كمعاينة البريد في CLAUDE.md §1.
+                <div
+                  className="rounded-xl p-5 flex flex-col gap-4 min-h-48"
+                  style={category ? { background: category.bgColor, color: category.fgColor } : undefined}
+                >
+                  <p className="text-sm font-medium">{C.org}</p>
+                  <div className="flex items-center gap-4">
+                    {card.hasPhoto && (
+                      // eslint-disable-next-line @next/next/no-img-element -- صورة من R2
+                      <img src={`/c/${card.slug}/photo`} alt="" className="size-16 rounded-full object-cover" />
+                    )}
+                    <div>
+                      <p className="text-xl font-bold">{card.nameAr}</p>
+                      {card.titleAr && <p>{card.titleAr}</p>}
+                      {card.departmentAr && <p className="text-sm">{card.departmentAr}</p>}
+                    </div>
+                  </div>
+                  <dl className="grid gap-1 text-sm">
+                    {card.workPhone && <bdi dir="ltr" className="text-start">{formatPhone(card.workPhone)}</bdi>}
+                    {card.mobile && <bdi dir="ltr" className="text-start">{formatPhone(card.mobile)}</bdi>}
+                    <bdi dir="ltr" className="text-start">{card.email}</bdi>
+                  </dl>
+                </div>
+              )}
+              {card && url && <CardShare url={url} svg={qrSvg(url, C.qr)} fileName={card.slug} />}
+              {card && (
+                <a href={`/c/${card.slug}/vcard`} className={cn(buttonVariants({ variant: "outline" }), "gap-2 self-center")}>
+                  <Download aria-hidden="true" />
+                  {C.downloadVcard}
+                </a>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{E.title}</CardTitle>
+              <CardDescription>{E.fromProfile}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ActionForm action={saveMyCard} keepValues>
+                <FormField name="cardNameAr" label={E.nameAr} htmlFor="card-name-ar" hint={E.nameHint}>
+                  <Input id="card-name-ar" name="cardNameAr" defaultValue={employee.cardNameAr ?? ""} placeholder={employee.nameAr} maxLength={80} />
+                </FormField>
+                <FormField name="cardNameEn" label={E.nameEn} htmlFor="card-name-en">
+                  <Input id="card-name-en" name="cardNameEn" dir="ltr" defaultValue={employee.cardNameEn ?? ""} placeholder={employee.nameEn ?? ""} maxLength={80} />
+                </FormField>
+                <FormField name="photo" label={E.photo} htmlFor="card-photo" hint={E.photoHint}>
+                  <Input id="card-photo" name="photo" type="file" accept="image/png,image/jpeg" />
+                </FormField>
+                <div className="flex flex-col gap-1">
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    <input
+                      type="checkbox"
+                      name="cardShowMobile"
+                      defaultChecked={Boolean(employee.cardShowMobile)}
+                      disabled={!employee.mobile}
+                      aria-describedby="card-mobile-hint"
+                      className="size-4 accent-primary"
+                    />
+                    {E.showMobile}
+                  </label>
+                  <p id="card-mobile-hint" className="text-sm text-muted-foreground ps-6">
+                    {employee.mobile ? E.showMobileHint : E.noMobile}
+                  </p>
+                </div>
+                <SubmitBar label={T.actions.save} pendingLabel={T.loading.saving} />
+              </ActionForm>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{C.stats.title}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <CardStats stats={stats} range={range} basePath="/card" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{C.scan.title}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Scanner />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+            <CardTitle>{F.title}</CardTitle>
+            {contacts.length > 0 && (
+              <a href="/api/cards/contacts" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-2")}>
+                <Download aria-hidden="true" />
+                {F.export}
+              </a>
+            )}
+          </CardHeader>
+          <CardContent className="flex flex-col gap-6">
+            <ContactsTable rows={contacts} canRemove />
+            <details className="rounded-lg border border-border p-4">
+              <summary className="cursor-pointer font-medium rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">{F.add}</summary>
+              <ActionForm action={addContact} className="mt-4">
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <FormField name="name" label={F.name} htmlFor="ct-name">
+                    <Input id="ct-name" name="name" />
+                  </FormField>
+                  <FormField name="title" label={F.jobTitle} htmlFor="ct-title">
+                    <Input id="ct-title" name="title" />
+                  </FormField>
+                  <FormField name="company" label={F.company} htmlFor="ct-company">
+                    <Input id="ct-company" name="company" />
+                  </FormField>
+                  <FormField name="phone" label={F.phone} htmlFor="ct-phone">
+                    <Input id="ct-phone" name="phone" dir="ltr" type="tel" />
+                  </FormField>
+                  <FormField name="email" label={F.email} htmlFor="ct-email">
+                    <Input id="ct-email" name="email" dir="ltr" type="email" />
+                  </FormField>
+                  <FormField name="website" label={F.website} htmlFor="ct-website">
+                    <Input id="ct-website" name="website" dir="ltr" />
+                  </FormField>
+                </div>
+                <FormField name="notes" label={F.notes} htmlFor="ct-notes">
+                  <Textarea id="ct-notes" name="notes" rows={2} />
+                </FormField>
+                <SubmitBar label={F.add} pendingLabel={T.loading.saving} />
+              </ActionForm>
+            </details>
+          </CardContent>
+        </Card>
+      </div>
+    </Page>
+  )
+}

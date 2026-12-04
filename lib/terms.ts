@@ -594,6 +594,124 @@ export const T = {
     },
   },
 
+  card: {
+    org: "شركة ناف القانونية", // P — الاسم كما في §«رابط التنزيل»
+    title: "بطاقتي", // P
+    preview: "معاينة", // R
+    publicLink: "رابط البطاقة", // P
+    copyLink: "نسخ الرابط", // R
+    copied: "تم النسخ", // R
+    openPublic: "فتح البطاقة", // P
+    qr: "رمز البطاقة", // P
+    downloadQr: "تنزيل الرمز", // R-نمط
+    downloadVcard: "تنزيل جهة الاتصال", // R-نمط
+    edit: {
+      title: "ما يظهر على بطاقتي", // P
+      nameAr: "الاسم على البطاقة", // P
+      nameEn: "الاسم بالإنجليزية على البطاقة", // P
+      nameHint: "اتركه فارغاً ليظهر اسمك كما في ملفك.", // P
+      photo: "الصورة الشخصية", // R
+      photoHint: "\u2068PNG\u2069 أو \u2068JPEG\u2069 حتى \u20682\u2069 ميجابايت.", // P
+      showMobile: "إظهار جوالي على البطاقة", // P
+      showMobileHint: "يظهر للعامة ويُضاف إلى جهة الاتصال المحفوظة.", // P
+      noMobile: "لا جوال في ملفك. تضيفه الموارد البشرية.", // P
+      fromProfile: "المسمى والقسم والبريد وهاتف العمل من ملفك، وتعدّلها الموارد البشرية.", // P
+      photoInvalid: "الصورة \u2068PNG\u2069 أو \u2068JPEG\u2069 حتى \u20682\u2069 ميجابايت.", // P
+    },
+    inactive: "بطاقتك معطّلة. تفعّلها الموارد البشرية.", // P
+    noSlug: "لم يُنشأ رابط لبطاقتك بعد. تنشئه الموارد البشرية من ملفك.", // P
+    stats: {
+      title: "الإحصاءات", // P
+      range: (n: number | string) => `آخر ${n} يوماً`, // P
+      page_open: "فتح البطاقة", // P
+      vcard_download: "حفظ جهة الاتصال", // P
+      wallet_add: "الإضافة إلى المحفظة", // P
+      top: "الأكثر زيارة", // P
+      visits: "الزيارات", // P
+    },
+    public: {
+      ar: {
+        call: "اتصال", // P
+        whatsapp: "واتساب", // R — §«رسالة واتساب»
+        email: "البريد الإلكتروني", // R
+        save: "حفظ جهة الاتصال", // P
+        workPhone: "هاتف العمل", // P
+        mobile: "رقم الجوال", // R
+        switchLang: "English", // P
+        notFound: "هذه البطاقة غير متاحة.", // P
+      },
+      en: {
+        call: "Call", // P
+        whatsapp: "WhatsApp", // P
+        email: "Email", // P
+        save: "Save contact", // P
+        workPhone: "Work phone", // P
+        mobile: "Mobile", // P
+        switchLang: "العربية", // P
+        notFound: "This card is not available.", // P
+      },
+    },
+    scan: {
+      title: "مسح بطاقة ورقية", // P
+      hint: "حتى \u206810\u2069 صور في المرة. تُقرأ ثم تُحذف ولا تُحفظ، وتراجع ما قُرئ قبل الحفظ.", // P
+      pick: "اختيار الصور", // P
+      read: "قراءة البطاقات", // P
+      reading: "جارٍ القراءة…", // R-نمط
+      tooMany: "حتى \u206810\u2069 صور في المرة.", // P
+      badImage: "الصور \u2068PNG\u2069 أو \u2068JPEG\u2069 أو \u2068WEBP\u2069 حتى \u20685\u2069 ميجابايت للصورة.", // P
+      unavailable: "قراءة البطاقات غير متاحة الآن. أعد المحاولة لاحقاً، أو أضف جهة الاتصال يدوياً.", // P
+      failed: (n: number | string) => `تعذّرت قراءة ${n} من الصور. أضفها يدوياً.`, // P
+      review: "راجع ما قُرئ قبل الحفظ", // P
+      saveAll: "حفظ جهات الاتصال", // P
+      skip: "استبعاد", // P
+      saved: (n: number | string) => `تم حفظ ${n} من جهات الاتصال`, // R-نمط
+    },
+    contacts: {
+      title: "جهات الاتصال", // P
+      empty: "امسح بطاقة ورقية أو أضف جهة اتصال لتظهر هنا.", // R-نمط
+      add: "إضافة جهة اتصال", // R-نمط
+      name: "الاسم", // R
+      jobTitle: "المسمى", // P
+      company: "الجهة", // P
+      phone: "الهاتف", // P
+      email: "البريد الإلكتروني", // R
+      website: "الموقع", // P
+      notes: "الملاحظات", // R
+      source: "المصدر", // P
+      scan: "مسح", // P
+      manual: "يدوي", // P
+      owner: "جمعها", // P
+      export: "تصدير", // R
+      removed: "تم الحذف", // R
+      nameOrCompany: "اكتب الاسم أو الجهة على الأقل.", // P
+    },
+    admin: {
+      title: "بطاقات العمل", // P
+      employees: "البطاقات", // P
+      category: "الفئة", // P
+      active: "نشطة", // R — §حالات المنصة
+      inactive: "معطّلة", // R
+      enable: "تفعيل", // R
+      disable: "تعطيل", // R
+      enabled: "تم التفعيل", // R-نمط
+      disabled: "تم التعطيل", // R-نمط
+      categories: "فئات البطاقات", // P
+      categoriesHint: "حتى \u20685\u2069 فئات. ألوانها تُرسل إلى \u2068Apple\u2069 و\u2068Google Wallet\u2069 كما هي.", // P — العزل كما يفعل isolate()
+      addCategory: "إضافة فئة", // R-نمط
+      catName: "اسم الفئة", // P
+      bg: "لون الخلفية", // P
+      fg: "لون النص", // P
+      colorHint: "بصيغة \u2068#RRGGBB\u2069", // P
+      badColor: "اكتب اللون بصيغة \u2068#RRGGBB\u2069.", // P
+      isDefault: "الفئة الافتراضية", // P
+      makeDefault: "جعلها الافتراضية", // P
+      maxCategories: "بلغت الفئات حدّها: \u20685\u2069.", // P
+      defaultTag: "افتراضية", // P
+      noCategory: "تتبع الفئة الافتراضية", // P
+      allContacts: "جهات الاتصال المجمّعة", // P
+    },
+  },
+
   forbiddenPage: "لا تملك صلاحية الوصول لهذه الصفحة", // R — §٧
   forbiddenAdmin: "هذه العملية تتطلب صلاحية مسؤول", // R
   signIn: "تسجيل الدخول", // R

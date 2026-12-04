@@ -88,6 +88,11 @@ export const employees = sqliteTable(
     photoKey: text("photo_key"),
     cardSlug: text("card_slug"),
     cardCategoryId: text("card_category_id"),
+    // ما يعدّله الموظف في بطاقته: اسم العرض وإظهار الجوال (مغلق افتراضياً — قرار ناف)
+    cardNameAr: text("card_name_ar"),
+    cardNameEn: text("card_name_en"),
+    cardShowMobile: integer("card_show_mobile").notNull().default(0),
+    cardActive: integer("card_active").notNull().default(1),
     createdAt: integer("created_at").notNull().default(now),
     updatedAt: integer("updated_at").notNull().default(now),
   },
@@ -357,6 +362,7 @@ export const cardCategories = sqliteTable("card_categories", {
   bgColor: text("bg_color").notNull(),
   fgColor: text("fg_color").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
+  isDefault: integer("is_default").notNull().default(0),
 })
 
 export const passes = sqliteTable("passes", {
@@ -402,6 +408,8 @@ export const collectedContacts = sqliteTable(
     phone: text("phone"),
     email: text("email"),
     website: text("website"),
+    notes: text("notes"),
+    source: text("source").notNull().default("scan"), // scan | manual
     createdAt: integer("created_at").notNull().default(now),
   },
   (t) => [index("idx_contacts_employee").on(t.employeeId)],

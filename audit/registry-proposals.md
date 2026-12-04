@@ -397,3 +397,134 @@
 | المعاشات ‎9%‎ + ‎9%‎ (النظام السابق) | نظام التأمينات الاجتماعية 1421هـ م18/2أ |
 
 **لم أجد في المنصة:** الأحكام الانتقالية (من يبقى على النظام السابق، وتدرّج النسب)، ونسبة ساند على النظام السابق — بُذرت ‎1%‎ + ‎1%‎ مؤقتاً وتُراجع. وبدل السكن العيني (شهرا أساسي — اللائحة م17ج) غير مدعوم بعد: يُدخل بدلاً نقدياً.
+
+## ٦. المرحلة ٨أ: بطاقات العمل الرقمية
+
+### ٦-١ المصطلحات
+
+| المفتاح | النص | الوسم | ملاحظة |
+|---|---|---|---|
+| `card.org` | شركة ناف القانونية | P | الاسم كما في §«رابط التنزيل» |
+| `card.title` | بطاقتي | P |  |
+| `card.preview` | معاينة | R |  |
+| `card.publicLink` | رابط البطاقة | P |  |
+| `card.copyLink` | نسخ الرابط | R |  |
+| `card.copied` | تم النسخ | R |  |
+| `card.openPublic` | فتح البطاقة | P |  |
+| `card.qr` | رمز البطاقة | P |  |
+| `card.downloadQr` | تنزيل الرمز | R-نمط |  |
+| `card.downloadVcard` | تنزيل جهة الاتصال | R-نمط |  |
+| `card.edit.title` | ما يظهر على بطاقتي | P |  |
+| `card.edit.nameAr` | الاسم على البطاقة | P |  |
+| `card.edit.nameEn` | الاسم بالإنجليزية على البطاقة | P |  |
+| `card.edit.nameHint` | اتركه فارغاً ليظهر اسمك كما في ملفك. | P |  |
+| `card.edit.photo` | الصورة الشخصية | R |  |
+| `card.edit.photoHint` | PNG أو JPEG حتى 2 ميجابايت. | P |  |
+| `card.edit.showMobile` | إظهار جوالي على البطاقة | P |  |
+| `card.edit.showMobileHint` | يظهر للعامة ويُضاف إلى جهة الاتصال المحفوظة. | P |  |
+| `card.edit.noMobile` | لا جوال في ملفك. تضيفه الموارد البشرية. | P |  |
+| `card.edit.fromProfile` | المسمى والقسم والبريد وهاتف العمل من ملفك، وتعدّلها الموارد البشرية. | P |  |
+| `card.edit.photoInvalid` | الصورة PNG أو JPEG حتى 2 ميجابايت. | P |  |
+| `card.inactive` | بطاقتك معطّلة. تفعّلها الموارد البشرية. | P |  |
+| `card.noSlug` | لم يُنشأ رابط لبطاقتك بعد. تنشئه الموارد البشرية من ملفك. | P |  |
+| `card.stats.title` | الإحصاءات | P |  |
+| `card.stats.range` | آخر ‹العدد› يوماً | P |  |
+| `card.stats.page_open` | فتح البطاقة | P |  |
+| `card.stats.vcard_download` | حفظ جهة الاتصال | P |  |
+| `card.stats.wallet_add` | الإضافة إلى المحفظة | P |  |
+| `card.stats.top` | الأكثر زيارة | P |  |
+| `card.stats.visits` | الزيارات | P |  |
+| `card.public.ar.call` | اتصال | P |  |
+| `card.public.ar.whatsapp` | واتساب | R | §«رسالة واتساب» |
+| `card.public.ar.email` | البريد الإلكتروني | R |  |
+| `card.public.ar.save` | حفظ جهة الاتصال | P |  |
+| `card.public.ar.workPhone` | هاتف العمل | P |  |
+| `card.public.ar.mobile` | رقم الجوال | R |  |
+| `card.public.ar.switchLang` | English | P |  |
+| `card.public.ar.notFound` | هذه البطاقة غير متاحة. | P |  |
+| `card.public.en.call` | Call | P |  |
+| `card.public.en.whatsapp` | WhatsApp | P |  |
+| `card.public.en.email` | Email | P |  |
+| `card.public.en.save` | Save contact | P |  |
+| `card.public.en.workPhone` | Work phone | P |  |
+| `card.public.en.mobile` | Mobile | P |  |
+| `card.public.en.switchLang` | العربية | P |  |
+| `card.public.en.notFound` | This card is not available. | P |  |
+| `card.scan.title` | مسح بطاقة ورقية | P |  |
+| `card.scan.hint` | حتى 10 صور في المرة. تُقرأ ثم تُحذف ولا تُحفظ، وتراجع ما قُرئ قبل الحفظ. | P |  |
+| `card.scan.pick` | اختيار الصور | P |  |
+| `card.scan.read` | قراءة البطاقات | P |  |
+| `card.scan.reading` | جارٍ القراءة… | R-نمط |  |
+| `card.scan.tooMany` | حتى 10 صور في المرة. | P |  |
+| `card.scan.badImage` | الصور PNG أو JPEG أو WEBP حتى 5 ميجابايت للصورة. | P |  |
+| `card.scan.unavailable` | قراءة البطاقات غير متاحة الآن. أعد المحاولة لاحقاً، أو أضف جهة الاتصال يدوياً. | P |  |
+| `card.scan.failed` | تعذّرت قراءة ‹العدد› من الصور. أضفها يدوياً. | P |  |
+| `card.scan.review` | راجع ما قُرئ قبل الحفظ | P |  |
+| `card.scan.saveAll` | حفظ جهات الاتصال | P |  |
+| `card.scan.skip` | استبعاد | P |  |
+| `card.scan.saved` | تم حفظ ‹العدد› من جهات الاتصال | R-نمط |  |
+| `card.contacts.title` | جهات الاتصال | P |  |
+| `card.contacts.empty` | امسح بطاقة ورقية أو أضف جهة اتصال لتظهر هنا. | R-نمط |  |
+| `card.contacts.add` | إضافة جهة اتصال | R-نمط |  |
+| `card.contacts.name` | الاسم | R |  |
+| `card.contacts.jobTitle` | المسمى | P |  |
+| `card.contacts.company` | الجهة | P |  |
+| `card.contacts.phone` | الهاتف | P |  |
+| `card.contacts.email` | البريد الإلكتروني | R |  |
+| `card.contacts.website` | الموقع | P |  |
+| `card.contacts.notes` | الملاحظات | R |  |
+| `card.contacts.source` | المصدر | P |  |
+| `card.contacts.scan` | مسح | P |  |
+| `card.contacts.manual` | يدوي | P |  |
+| `card.contacts.owner` | جمعها | P |  |
+| `card.contacts.export` | تصدير | R |  |
+| `card.contacts.removed` | تم الحذف | R |  |
+| `card.contacts.nameOrCompany` | اكتب الاسم أو الجهة على الأقل. | P |  |
+| `card.admin.title` | بطاقات العمل | P |  |
+| `card.admin.employees` | البطاقات | P |  |
+| `card.admin.category` | الفئة | P |  |
+| `card.admin.active` | نشطة | R | §حالات المنصة |
+| `card.admin.inactive` | معطّلة | R |  |
+| `card.admin.enable` | تفعيل | R |  |
+| `card.admin.disable` | تعطيل | R |  |
+| `card.admin.enabled` | تم التفعيل | R-نمط |  |
+| `card.admin.disabled` | تم التعطيل | R-نمط |  |
+| `card.admin.categories` | فئات البطاقات | P |  |
+| `card.admin.categoriesHint` | حتى 5 فئات. ألوانها تُرسل إلى Apple وGoogle Wallet كما هي. | P | العزل كما يفعل isolate() |
+| `card.admin.addCategory` | إضافة فئة | R-نمط |  |
+| `card.admin.catName` | اسم الفئة | P |  |
+| `card.admin.bg` | لون الخلفية | P |  |
+| `card.admin.fg` | لون النص | P |  |
+| `card.admin.colorHint` | بصيغة #RRGGBB | P |  |
+| `card.admin.badColor` | اكتب اللون بصيغة #RRGGBB. | P |  |
+| `card.admin.isDefault` | الفئة الافتراضية | P |  |
+| `card.admin.makeDefault` | جعلها الافتراضية | P |  |
+| `card.admin.maxCategories` | بلغت الفئات حدّها: 5. | P |  |
+| `card.admin.defaultTag` | افتراضية | P |  |
+| `card.admin.noCategory` | تتبع الفئة الافتراضية | P |  |
+| `card.admin.allContacts` | جهات الاتصال المجمّعة | P |  |
+
+**الاسم الإنجليزي للشركة غير مسجّل.** ‏vCard والصفحة الإنجليزية تحملان اسم الشركة بالعربية، والشعار يحمل الهوية في الصفحة. يُسجَّل الاسم الإنجليزي الرسمي قبل الدمج.
+
+### ٦-٢ الأيقونات
+
+| المعنى | الأيقونة | تُقلب؟ | الثقة | ملاحظة |
+|---|---|---|---|---|
+| اتصال (زرّ) | `Phone` | لا | متوسطة | مسجّلة «للرقم المعروض لا لزرّ اتصال» — الزرّ قرارٌ جديد يُطلب تسجيله |
+| واتساب | `Send` | نعم | عالية | مسجّلة لواتساب في naf-terms §«رسالة واتساب» |
+| البريد الإلكتروني | `Mail` | لا | عالية | «و`Mail` للبريد» |
+| حفظ جهة الاتصال / تنزيل الرمز / تصدير | `Download` | لا | عالية | فعل التنزيل |
+| نسخ الرابط | `Copy` | لا | عالية | |
+| فتح البطاقة | `ExternalLink` | نعم | عالية | وجهة خارج الصفحة |
+| قراءة البطاقات (المسح) | `ScanLine` | لا | **منخفضة** | لا مقابل في السجلّ |
+| بطاقتي / بطاقات العمل | `IdCard` | لا | عالية | مقترحة في §٢ |
+| نشطة / معطّلة | `CircleCheck` / `CircleSlash` | لا | عالية | مسجّلتان بمعنييهما |
+| معلومة / تحذير / فشل | `Info` / `TriangleAlert` / `CircleAlert` | لا | عالية | |
+
+### ٦-٣ قرارات تحتاج تسجيلاً
+
+1. **ألوان فئات البطاقات بيانات لا رموز.** تُخزَّن ‎#RRGGBB‎ في `card_categories` لأن Apple وGoogle Wallet تأخذانها بهذه الصيغة. تظهر في الواجهة في موضعين فقط بـ`style`: معاينة بطاقة المحفظة في «بطاقتي»، وعيّنة اللون في إدارة الفئات. هذا استثناءٌ خامس لا تغطيه القائمة في CLAUDE.md §1، وأقربه «معاينة البريد»: معاينةٌ تعكس ما سيراه القارئ في نظامٍ لا يقرأ رموزنا. يُطلب تسجيله أو رفضه. الصفحة العامة `/c/[slug]` لا تستعمل هذه الألوان: هي برموز المظهر (`surface-deep` و`card`).
+2. **ملف PNG لرمز البطاقة** يُرسم بالأسود على الأبيض بقيم حرفية في `components/card/card-share.tsx`. هذا تحت استثناء الطباعة، فالصورة تُطبع وتُلصق خارج المنصة.
+3. **رابط واتساب** عبر `api.whatsapp.com/send?phone=` كما في naf-terms، لا `wa.me`.
+4. **المسح:** النموذج `@cf/meta/llama-3.2-11b-vision-instruct`، ويُبدَّل بمتغيّر `SCAN_MODEL`. الصور تُقرأ في الذاكرة ولا تُكتب في R2 ولا في السجل. إن لم يتوفّر Workers AI ظهرت رسالة «غير متاحة» وبقيت الإضافة اليدوية.
+5. **الزيارات:** يُحفظ نوع الحدث والدولة من ترويسة `cf-ipcountry` فقط، ولا يُحفظ عنوان IP ولا المتصفح.
