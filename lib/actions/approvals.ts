@@ -10,6 +10,7 @@ import { nowEpoch } from "@/lib/ids"
 import { canAct, currentStep, outcome } from "@/lib/approvals-core"
 import { skipPending, stepsBySubject, type SubjectType } from "@/lib/approvals"
 import { finalize, subjectEmployees } from "@/lib/approval-subjects"
+import { payrollFrozen } from "@/lib/payroll-server"
 import { done, fail, str, type FormState } from "@/lib/forms"
 import { T } from "@/lib/terms"
 
@@ -28,6 +29,11 @@ export async function decide(approvalId: string, _: FormState, formData: FormDat
   const steps = (await stepsBySubject(type, [row.subjectId])).get(row.subjectId) ?? []
   const cur = currentStep(steps)
   if (!cur || cur.id !== approvalId) return fail(T.approvals.alreadyDecided)
+
+  if (type === "attendance_correction" && decision === "approved") {
+    const c = await db.query.attendanceCorrections.findFirst({ where: eq(schema.attendanceCorrections.id, row.subjectId) })
+    if (c && (await payrollFrozen(c.date.slice(0, 7)))) return fail(T.attendance.correction.payrollClosed)
+  }
 
   const owner = (await subjectEmployees(type, [row.subjectId])).get(row.subjectId)
   if (!owner || !canAct(cur, { employeeId: user.employee.id, role: user.role }, owner)) {

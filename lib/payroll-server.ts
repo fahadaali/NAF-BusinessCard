@@ -19,6 +19,12 @@ import {
 
 const GOSI_KEY = "payroll.gosi"
 
+/** مسير الشهر معتمد أو مقفل: لا يُغيَّر حضوره بعدُ حتى لا يخالف القسائم. */
+export async function payrollFrozen(month: string): Promise<boolean> {
+  const run = await getDb().query.payrollRuns.findFirst({ where: eq(schema.payrollRuns.month, month) })
+  return run?.status === "approved" || run?.status === "closed"
+}
+
 export async function gosiRates(): Promise<GosiRates> {
   const row = await getDb().query.settings.findFirst({ where: eq(schema.settings.key, GOSI_KEY) })
   if (!row) return DEFAULT_GOSI

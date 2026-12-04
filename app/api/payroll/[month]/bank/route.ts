@@ -27,12 +27,20 @@ export async function GET(_: Request, { params }: { params: Promise<{ month: str
     .where(eq(schema.payrollItems.runId, run.id))
     .orderBy(asc(schema.employees.employeeNo))
 
+  const paid = rows.filter((r) => r.item.net > 0)
+  const missing = paid.filter((r) => !r.e.iban?.trim())
+  if (missing.length) {
+    const names = missing.map((r) => `${r.e.nameAr} (${r.e.employeeNo})`).join("\n")
+    return new Response(`${T.payroll.bankMissingIban}\n\n${names}`, {
+      status: 409,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    })
+  }
+
   const F = T.employee.f
   const csv = toCsv([
     [F.employeeNo, F.nameAr, F.idNumber, F.iban, F.bankName, T.payroll.net],
-    ...rows
-      .filter((r) => r.item.net > 0)
-      .map((r) => [r.e.employeeNo, r.e.nameAr, r.e.idNumber, r.e.iban, r.e.bankName, (r.item.net / 100).toFixed(2)]),
+    ...paid.map((r) => [r.e.employeeNo, r.e.nameAr, r.e.idNumber, r.e.iban, r.e.bankName, (r.item.net / 100).toFixed(2)]),
   ])
   return new Response(csv, {
     headers: {

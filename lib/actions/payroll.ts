@@ -8,7 +8,7 @@ import { assertPermission } from "@/lib/auth/session"
 import { getDb, schema } from "@/lib/db"
 import { newId, nowEpoch } from "@/lib/ids"
 import { done, fail, str, type FormState } from "@/lib/forms"
-import { GOSI_CLASSES, netOf, type GosiRates, type RunStatus } from "@/lib/payroll"
+import { GOSI_CLASSES, netOf, RUN_MOVES, type GosiRates, type RunStatus } from "@/lib/payroll"
 import { computeRun, gosiRates, refreshTotal, saveGosiRates } from "@/lib/payroll-server"
 import { T } from "@/lib/terms"
 
@@ -105,11 +105,7 @@ export async function moveRun(runId: string, to: RunStatus): Promise<FormState> 
   const run = await db.query.payrollRuns.findFirst({ where: eq(schema.payrollRuns.id, runId) })
   if (!run) return fail(T.errors.notFound)
   const from = run.status as RunStatus
-  const allowed =
-    (from === "draft" && to === "review") ||
-    (from === "review" && (to === "approved" || to === "draft")) ||
-    (from === "approved" && to === "closed")
-  if (!allowed) return fail(P.locked)
+  if (!RUN_MOVES[from]?.includes(to)) return fail(P.locked)
   if (to === "approved" && run.submittedBy === user.employee.id) return fail(P.selfApprove)
 
   const set: Partial<typeof schema.payrollRuns.$inferInsert> = { status: to }

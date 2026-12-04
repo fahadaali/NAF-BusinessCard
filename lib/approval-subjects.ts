@@ -1,5 +1,5 @@
 import "server-only"
-import { and, eq, inArray } from "drizzle-orm"
+import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm"
 
 import type { SubjectType } from "@/lib/approvals"
 import { getDb, schema } from "@/lib/db"
@@ -134,10 +134,27 @@ export async function finalize(type: SubjectType, id: string, result: "approved"
         payTiers = JSON.stringify(sickPayTiers(usedBefore, leave.days))
       }
     }
-    await db
+    const updated = await db
       .update(schema.leaveRequests)
       .set({ status: result, ...(payTiers ? { payTiers } : {}) })
       .where(and(eq(schema.leaveRequests.id, id), eq(schema.leaveRequests.status, "pending")))
+      .returning()
+    const leave = updated[0]
+    if (result === "approved" && leave) {
+      // إجازة اعتُمدت بعد إقفال أيامها: الغياب الذي كتبه الإقفال يصير إجازة، فلا يُخصم مرتين
+      await db
+        .update(schema.attendanceRecords)
+        .set({ status: "leave" })
+        .where(
+          and(
+            eq(schema.attendanceRecords.employeeId, leave.employeeId),
+            gte(schema.attendanceRecords.date, leave.startDate),
+            lte(schema.attendanceRecords.date, leave.endDate),
+            eq(schema.attendanceRecords.status, "absent"),
+            isNull(schema.attendanceRecords.checkIn),
+          ),
+        )
+    }
     return
   }
 

@@ -11,7 +11,8 @@ import { CHAINS } from "@/lib/approvals-core"
 import { startApproval } from "@/lib/approvals"
 import { lateEarly, matchOffice, minutesOf } from "@/lib/attendance"
 import { closeDay } from "@/lib/attendance-close"
-import { activeOffices, shiftFor } from "@/lib/attendance-server"
+import { payrollFrozen } from "@/lib/payroll-server"
+import { activeOffices, isWorkingDay, shiftFor } from "@/lib/attendance-server"
 import { done, fail, isDate, str, type FormState } from "@/lib/forms"
 import { formatNumber, isolate } from "@/lib/format"
 import { riyadhEpoch, riyadhMinutesOfDay, todayRiyadh } from "@/lib/time"
@@ -43,8 +44,9 @@ export async function punch(_: FormState, formData: FormData): Promise<FormState
   const today = todayRiyadh()
   const now = nowEpoch()
   const minute = riyadhMinutesOfDay(now)
-  const [shift, offices, record] = await Promise.all([
-    shiftFor(employee),
+  const shift = await shiftFor(employee)
+  const [working, offices, record] = await Promise.all([
+    isWorkingDay(shift, today),
     activeOffices(),
     db.query.attendanceRecords.findFirst({
       where: and(eq(schema.attendanceRecords.employeeId, employee.id), eq(schema.attendanceRecords.date, today)),
@@ -55,7 +57,8 @@ export async function punch(_: FormState, formData: FormData): Promise<FormState
 
   if (kind === "in") {
     if (record?.checkIn) return fail(A.alreadyIn)
-    const { lateMinutes } = lateEarly(shift, minute, null)
+    // من حضر في راحةٍ أو عطلة لا يُحسب عليه تأخير
+    const lateMinutes = working ? lateEarly(shift, minute, null).lateMinutes : 0
     const values = {
       checkIn: now,
       inLat: lat,
@@ -72,7 +75,7 @@ export async function punch(_: FormState, formData: FormData): Promise<FormState
   } else {
     if (!record?.checkIn) return fail(A.notIn)
     if (record.checkOut) return fail(A.alreadyOut)
-    const { earlyMinutes } = lateEarly(shift, null, minute)
+    const earlyMinutes = working ? lateEarly(shift, null, minute).earlyMinutes : 0
     await db
       .update(schema.attendanceRecords)
       .set({
@@ -119,6 +122,7 @@ export async function requestCorrection(_: FormState, formData: FormData): Promi
   }
   if (!reason) errors.reason = T.errors.required
   if (Object.keys(errors).length) return fail("", errors)
+  if (await payrollFrozen(date.slice(0, 7))) return fail("", { date: A.correction.payrollClosed })
 
   const id = newId("cor_")
   await getDb()

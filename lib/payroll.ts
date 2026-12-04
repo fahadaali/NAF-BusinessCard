@@ -46,8 +46,10 @@ export function paidDays(month: string, hireDate: string | null): number {
   const { start, end } = monthRange(month)
   if (!hireDate || hireDate <= start) return 30
   if (hireDate > end) return 0
-  const served = Number(end.slice(8)) - Number(hireDate.slice(8)) + 1
-  return Math.min(30, served)
+  // ما خدمه من أيام الشهر الفعلية منسوباً إلى ثلاثين، فيتساوى من عُيّن في اليوم نفسه من شهرٍ طويل أو قصير
+  const length = Number(end.slice(8))
+  const served = length - Number(hireDate.slice(8)) + 1
+  return Math.round((served / length) * 30)
 }
 
 export interface Salary {
@@ -193,5 +195,12 @@ export function netOf(i: {
 }
 
 /** مسار المسير: مسودة ← مراجعة ← معتمد ← مقفل. */
-export const RUN_FLOW = { draft: "review", review: "approved", approved: "closed" } as const
 export type RunStatus = "draft" | "review" | "approved" | "closed"
+
+/** انتقالات المسير المسموحة: إلى الأمام خطوةً، أو من المراجعة إلى المسودة. */
+export const RUN_MOVES: Record<RunStatus, readonly RunStatus[]> = {
+  draft: ["review"],
+  review: ["approved", "draft"],
+  approved: ["closed"],
+  closed: [],
+}

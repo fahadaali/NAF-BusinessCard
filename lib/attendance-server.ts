@@ -3,8 +3,8 @@ import { and, eq } from "drizzle-orm"
 
 import { getDb, schema } from "@/lib/db"
 import { newId } from "@/lib/ids"
-import { lateEarly, type Office, type ShiftRule } from "@/lib/attendance"
-import { riyadhMinutesOfDay } from "@/lib/time"
+import { lateEarly, workDaysOf, type Office, type ShiftRule } from "@/lib/attendance"
+import { riyadhMinutesOfDay, weekday } from "@/lib/time"
 
 const FALLBACK_SHIFT: ShiftRule = { startTime: "08:00", endTime: "16:00", graceMinutes: 0, workDays: "[0,1,2,3,4]" }
 
@@ -16,6 +16,13 @@ export async function shiftFor(employee: { shiftId: string | null }): Promise<Sh
     if (s) return s
   }
   return (await db.query.shifts.findFirst({ where: eq(schema.shifts.isDefault, 1) })) ?? FALLBACK_SHIFT
+}
+
+/** هل اليوم يوم عمل للموظف؟ في الراحة الأسبوعية والعطلة الرسمية لا يُحسب تأخير ولا خروج مبكر. */
+export async function isWorkingDay(shift: Pick<ShiftRule, "workDays">, date: string): Promise<boolean> {
+  if (!workDaysOf(shift).includes(weekday(date))) return false
+  const holiday = await getDb().query.holidays.findFirst({ where: eq(schema.holidays.date, date) })
+  return !holiday
 }
 
 export async function activeOffices(): Promise<Office[]> {
@@ -34,11 +41,10 @@ export async function applyCorrection(c: typeof schema.attendanceCorrections.$in
 
   const checkIn = c.kind === "check_out" ? (existing?.checkIn ?? null) : c.checkIn
   const checkOut = c.kind === "check_in" ? (existing?.checkOut ?? null) : c.checkOut
-  const { lateMinutes, earlyMinutes } = lateEarly(
-    shift,
-    checkIn !== null ? riyadhMinutesOfDay(checkIn) : null,
-    checkOut !== null ? riyadhMinutesOfDay(checkOut) : null,
-  )
+  const working = await isWorkingDay(shift, c.date)
+  const { lateMinutes, earlyMinutes } = working
+    ? lateEarly(shift, checkIn !== null ? riyadhMinutesOfDay(checkIn) : null, checkOut !== null ? riyadhMinutesOfDay(checkOut) : null)
+    : { lateMinutes: 0, earlyMinutes: 0 }
   // التصحيح المعتمد يُسقط وسم «خارج النطاق» عن الجهة التي صحّحها: اعتمده إنسان
   const values = {
     checkIn,

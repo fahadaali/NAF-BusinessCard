@@ -14,7 +14,10 @@ describe("الأيام", () => {
     expect(paidDays("2026-12", "2020-01-01")).toBe(30)
     expect(paidDays("2026-12", null)).toBe(30)
     expect(paidDays("2026-12", "2026-12-01")).toBe(30)
-    expect(paidDays("2026-12", "2026-12-15")).toBe(17)
+    expect(paidDays("2026-12", "2026-12-15")).toBe(16) // 17 من 31 يوماً = 16.45 من ثلاثين
+    // اليوم الثاني من شهرٍ طويل أو قصير: يومٌ فائت لا أكثر
+    expect(paidDays("2026-01", "2026-01-02")).toBe(29)
+    expect(paidDays("2026-02", "2026-02-02")).toBe(29)
     expect(paidDays("2026-12", "2027-01-01")).toBe(0)
   })
   it("أيام الإجازة داخل الشهر", () => {
@@ -74,8 +77,8 @@ describe("البند", () => {
       "2026-12",
       DEFAULT_GOSI,
     )
-    expect(r.paidDays).toBe(16)
-    expect(r.basic).toBe(533_333)
-    expect(r.gosiEmployee).toBe(80_000) // 12% من 6,666.67
+    expect(r.paidDays).toBe(15) // 16 من 31 يوماً
+    expect(r.basic).toBe(500_000)
+    expect(r.gosiEmployee).toBe(75_000) // 12% من 6,250
   })
 })
