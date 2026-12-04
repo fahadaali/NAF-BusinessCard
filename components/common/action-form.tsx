@@ -8,11 +8,28 @@ import { initialFormState, type FormAction, type FormState } from "@/lib/forms"
 import { cn } from "@/lib/utils"
 
 const StateContext = React.createContext<FormState>(initialFormState)
+const PendingContext = React.createContext(false)
+
+/**
+ * يرسل النموذج داخل انتقال بدل خاصية action: React يفرّغ النموذج غير المتحكَّم
+ * فيه بعد كل إرسالٍ عبر action، فيضيع ما كتبه المستخدم إذا رُدّ بخطأ تحقق.
+ */
+export function useSubmit(dispatch: (formData: FormData) => void) {
+  return React.useCallback(
+    (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault()
+      const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null
+      const formData = new FormData(event.currentTarget, submitter)
+      React.startTransition(() => dispatch(formData))
+    },
+    [dispatch],
+  )
+}
 
 /**
  * نموذجٌ يستدعي إجراء خادم ويعرض نتيجته. الصفحات الخادمية تركّب حقوله
  * بـ FormField، فتظهر أخطاء الحقول عند حقولها والرسالة العامة بجانب الزرّ.
- * عند النجاح يُفرَّغ النموذج ما لم يُطلب إبقاؤه.
+ * عند النجاح يُفرَّغ النموذج ما لم يُطلب إبقاؤه، وعند الخطأ يبقى ما كُتب.
  */
 export function ActionForm({
   action,
@@ -25,8 +42,9 @@ export function ActionForm({
   className?: string
   keepValues?: boolean
 }) {
-  const [state, formAction] = React.useActionState(action, initialFormState)
+  const [state, formAction, pending] = React.useActionState(action, initialFormState)
   const ref = React.useRef<HTMLFormElement>(null)
+  const onSubmit = useSubmit(formAction)
 
   React.useEffect(() => {
     if (state.ok && !keepValues) ref.current?.reset()
@@ -34,9 +52,11 @@ export function ActionForm({
 
   return (
     <StateContext.Provider value={state}>
-      <form ref={ref} action={formAction} className={cn("flex flex-col gap-4", className)}>
-        {children}
-      </form>
+      <PendingContext.Provider value={pending}>
+        <form ref={ref} onSubmit={onSubmit} className={cn("flex flex-col gap-4", className)}>
+          {children}
+        </form>
+      </PendingContext.Provider>
     </StateContext.Provider>
   )
 }
@@ -130,7 +150,8 @@ export function SubmitButton({
   name?: string
   value?: string
 }) {
-  const { pending } = useFormStatus()
+  const status = useFormStatus()
+  const pending = React.useContext(PendingContext) || status.pending
   return (
     <Button type="submit" variant={variant} size={size} disabled={pending} name={name} value={value}>
       {icon}

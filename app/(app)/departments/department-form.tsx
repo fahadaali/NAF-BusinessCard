@@ -2,6 +2,8 @@
 
 import * as React from "react"
 
+import { useSubmit } from "@/components/common/action-form"
+
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
@@ -27,8 +29,14 @@ export function DepartmentForm({
   submitLabel: string
 }) {
   const [state, formAction, pending] = React.useActionState(action, { ok: false })
+  const onSubmit = useSubmit(formAction)
+  const ref = React.useRef<HTMLFormElement>(null)
+  // نجح الحفظ: يُفرَّغ النموذج لإدخالٍ جديد؛ وعند الخطأ يبقى ما كُتب
+  React.useEffect(() => {
+    if (state.ok) ref.current?.reset()
+  }, [state])
   return (
-    <form action={formAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
+    <form ref={ref} onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
       <Field label={T.departments.name} htmlFor={`${idPrefix}-name`} error={state.fieldErrors?.nameAr}>
         <Input id={`${idPrefix}-name`} name="nameAr" defaultValue={values?.nameAr ?? ""} />
       </Field>

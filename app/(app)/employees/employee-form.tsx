@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { Field, FieldGrid, FormSection } from "@/components/common/field"
+import { useSubmit } from "@/components/common/action-form"
 import type { EmployeeFormState } from "@/lib/actions/employees"
+import { TERMINATION_REASONS } from "@/lib/settlement"
 import { T } from "@/lib/terms"
 
 type Option = { id: string; label: string }
@@ -35,6 +37,8 @@ export interface EmployeeValues {
   contractType?: string | null
   contractEnd?: string | null
   status?: string | null
+  terminationDate?: string | null
+  terminationReason?: string | null
   iban?: string | null
   bankName?: string | null
   gosiApplicable?: number | null
@@ -63,6 +67,7 @@ export function EmployeeForm({
   submitLabel: string
 }) {
   const [state, formAction, pending] = React.useActionState(action, { ok: false })
+  const onSubmit = useSubmit(formAction)
   const err = state.fieldErrors ?? {}
   const v = (k: keyof EmployeeValues) => (values[k] ?? "") as string
 
@@ -86,7 +91,7 @@ export function EmployeeForm({
   )
 
   return (
-    <form action={formAction} className="flex flex-col gap-8" encType="multipart/form-data">
+    <form onSubmit={onSubmit} className="flex flex-col gap-8" encType="multipart/form-data">
       <FormSection title={T.employee.sections.basic}>
         <FieldGrid>
           {text("employeeNo", F.employeeNo, { dir: "ltr" })}
@@ -136,6 +141,12 @@ export function EmployeeForm({
             { id: "indefinite", label: O.indefinite },
           ])}
           {text("contractEnd", F.contractEnd, { type: "date" })}
+          {text("terminationDate", F.terminationDate, { type: "date" })}
+          {select(
+            "terminationReason",
+            F.terminationReason,
+            TERMINATION_REASONS.map((r) => ({ id: r, label: T.employee.termination[r] })),
+          )}
         </FieldGrid>
       </FormSection>
 

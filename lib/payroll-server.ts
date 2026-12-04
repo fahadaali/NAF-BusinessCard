@@ -1,9 +1,10 @@
 import "server-only"
-import { and, eq, gte, inArray, lte, sql } from "drizzle-orm"
+import { and, eq, gte, inArray, lte, or, sql } from "drizzle-orm"
 
 import { getDb, schema } from "@/lib/db"
 import { newId } from "@/lib/ids"
 import { minutesOf } from "@/lib/attendance"
+import { settlementFor } from "@/lib/settlement-server"
 import {
   DEFAULT_GOSI,
   GOSI_CLASSES,
@@ -51,6 +52,8 @@ export interface ItemDetails {
   lateMinutes: number
   warnings: ("noGosiClass" | "noIban" | "negative")[]
   adjustments: { kind: string; label: string; amount: number }[]
+  /** في شهر انتهاء الخدمة: أساس المكافأة وبدل الإجازة */
+  settlement?: { lastDay: string; reason: string; years: number; share: number; leaveDays: number }
 }
 
 /**
@@ -62,7 +65,16 @@ export async function computeRun(runId: string, month: string) {
   const { start, end } = monthRange(month)
   const [employees, components, shifts, attendance, leaves, sickTypes, unpaidTypes, adjustments, existing, rates] =
     await Promise.all([
-      db.select().from(schema.employees).where(eq(schema.employees.status, "active")),
+      // النشطون، ومن انتهت خدمته في هذا الشهر أو بعده فيُصرف له ما خدمه وتسويته
+      db
+        .select()
+        .from(schema.employees)
+        .where(
+          or(
+            eq(schema.employees.status, "active"),
+            and(eq(schema.employees.status, "terminated"), gte(schema.employees.terminationDate, start)),
+          ),
+        ),
       db.select().from(schema.salaryComponents),
       db.select().from(schema.shifts),
       db
@@ -89,6 +101,7 @@ export async function computeRun(runId: string, month: string) {
   const rows: (typeof schema.payrollItems.$inferInsert)[] = []
   for (const e of employees) {
     if (e.hireDate && e.hireDate > end) continue
+    if (e.terminationDate && e.terminationDate < start) continue
     const salary: Salary = { basic: 0, housing: 0, transport: 0, other: 0 }
     for (const c of components) if (c.employeeId === e.id) salary[c.kind as keyof Salary] += c.amount
     if (salary.basic + salary.housing + salary.transport + salary.other === 0) continue
@@ -108,9 +121,24 @@ export async function computeRun(runId: string, month: string) {
     const shift = (e.shiftId && shiftById.get(e.shiftId)) || defaultShift
     const shiftMinutes = shift ? minutesOf(shift.endTime) - minutesOf(shift.startTime) : 480
     const gosiClass = asGosiClass(e.gosiClass)
+    // التسوية النهائية تُصرف في شهر آخر يوم عمل — م88: خلال أسبوع من انتهاء العلاقة
+    const settlement = e.terminationDate && e.terminationDate <= end ? await settlementFor(e, salary) : null
 
     const r = computeItem(
-      { salary, hireDate: e.hireDate, gosiClass, absentDays, unpaidLeaveDays: unpaidDays, lateMinutes, shiftMinutes, additions, deductions },
+      {
+        salary,
+        hireDate: e.hireDate,
+        lastDay: e.terminationDate,
+        gosiClass,
+        absentDays,
+        unpaidLeaveDays: unpaidDays,
+        lateMinutes,
+        shiftMinutes,
+        additions,
+        deductions,
+        eosAward: settlement?.award ?? 0,
+        leaveEncashment: settlement?.leavePay ?? 0,
+      },
       month,
       rates,
     )
@@ -131,6 +159,17 @@ export async function computeRun(runId: string, month: string) {
       lateMinutes,
       warnings,
       adjustments: adj.map((a) => ({ kind: a.kind, label: a.label, amount: a.amount })),
+      ...(settlement
+        ? {
+            settlement: {
+              lastDay: settlement.lastDay,
+              reason: settlement.reason,
+              years: settlement.years,
+              share: settlement.share,
+              leaveDays: settlement.leaveDays,
+            },
+          }
+        : {}),
     }
     rows.push({
       id: before?.id ?? newId("pi_"),
@@ -149,6 +188,8 @@ export async function computeRun(runId: string, month: string) {
       gosiEmployer: r.gosiEmployer,
       gosiBase: r.gosiBase,
       paidDays: r.paidDays,
+      eosAward: r.eosAward,
+      leaveEncashment: r.leaveEncashment,
       edited: before?.edited ?? 0,
       net: r.net,
       details: JSON.stringify(details),
@@ -179,6 +220,8 @@ export async function computeRun(runId: string, month: string) {
           gosiEmployer: sqlExcluded("gosi_employer"),
           gosiBase: sqlExcluded("gosi_base"),
           paidDays: sqlExcluded("paid_days"),
+          eosAward: sqlExcluded("eos_award"),
+          leaveEncashment: sqlExcluded("leave_encashment"),
           net: sqlExcluded("net"),
           details: sqlExcluded("details"),
         },

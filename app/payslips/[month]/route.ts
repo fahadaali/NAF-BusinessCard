@@ -50,6 +50,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ mont
       [S.transport, i.transport],
       [S.other, i.otherAllowances],
       [P.additions, i.additions],
+      [P.eosAward, i.eosAward],
+      [P.leaveEncashment, i.leaveEncashment],
     ],
     deductions: [
       [P.absence, i.absenceDeduction],

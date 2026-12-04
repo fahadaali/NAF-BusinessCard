@@ -81,14 +81,17 @@ function round2(n: number): number {
  * م109: «لا تقل عن واحد وعشرين يوماً، تُزاد إلى مدة لا تقل عن ثلاثين يوماً
  * إذا أمضى العامل … خمس سنوات متصلة». السنة التي يبلغ فيها الموظف المدة
  * تُقسم: ما قبل بلوغها بالمدة الأولى، وما بعده بالثانية — فلا ينقص عن النظام.
+ * ومن انتهت خدمته يُمرَّر آخر يوم عمل له فيتناسب استحقاق سنته الأخيرة.
  */
-export function annualEntitlement(rule: LeaveRule, hireDate: string | null, year: number): number {
+export function annualEntitlement(rule: LeaveRule, hireDate: string | null, year: number, lastDay?: string | null): number {
   const yearStart = `${year}-01-01`
-  const yearEnd = `${year}-12-31`
-  const daysInYear = spanDays(yearStart, yearEnd)
+  const daysInYear = spanDays(yearStart, `${year}-12-31`)
+  // من انتهت خدمته في السنة يُحسب له ما قضاه منها فقط — م111: «بالنسبة إلى المدة التي لم يحصل على إجازته عنها»
+  const yearEnd = lastDay && lastDay < `${year}-12-31` ? lastDay : `${year}-12-31`
   const base = rule.annualDays
 
-  if (!hireDate) return base
+  if (yearEnd < yearStart) return 0
+  if (!hireDate) return yearEnd === `${year}-12-31` ? base : round2((base * spanDays(yearStart, yearEnd)) / daysInYear)
   if (hireDate > yearEnd) return 0
 
   const from = hireDate > yearStart ? hireDate : yearStart

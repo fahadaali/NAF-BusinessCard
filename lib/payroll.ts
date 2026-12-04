@@ -40,15 +40,18 @@ export function monthRange(month: string): { start: string; end: string } {
 
 /**
  * الأيام المستحقة في الشهر على أساس شهرٍ من ثلاثين يوماً (قرار ناف: أجر اليوم
- * = الراتب الشهري ÷ 30). الشهر الكامل ثلاثون؛ ومن عُيّن في أثنائه يُحسب له ما خدمه.
+ * = الراتب الشهري ÷ 30). الشهر الكامل ثلاثون؛ ومن عُيّن أو انتهت خدمته في أثنائه
+ * يُحسب له ما خدمه منه.
  */
-export function paidDays(month: string, hireDate: string | null): number {
+export function paidDays(month: string, hireDate: string | null, lastDay: string | null = null): number {
   const { start, end } = monthRange(month)
-  if (!hireDate || hireDate <= start) return 30
-  if (hireDate > end) return 0
+  const from = hireDate && hireDate > start ? hireDate : start
+  const to = lastDay && lastDay < end ? lastDay : end
+  if (from > to) return 0
+  if (from === start && to === end) return 30
   // ما خدمه من أيام الشهر الفعلية منسوباً إلى ثلاثين، فيتساوى من عُيّن في اليوم نفسه من شهرٍ طويل أو قصير
   const length = Number(end.slice(8))
-  const served = length - Number(hireDate.slice(8)) + 1
+  const served = Number(to.slice(8)) - Number(from.slice(8)) + 1
   return Math.round((served / length) * 30)
 }
 
@@ -127,6 +130,8 @@ export function sickUnpaidDays(
 export interface ItemInput {
   salary: Salary
   hireDate: string | null
+  /** آخر يوم عمل لمن انتهت خدمته */
+  lastDay?: string | null
   gosiClass: GosiClass | null
   absentDays: number
   unpaidLeaveDays: number
@@ -134,6 +139,9 @@ export interface ItemInput {
   shiftMinutes: number
   additions: number
   deductions: number
+  /** التسوية النهائية في شهر انتهاء الخدمة */
+  eosAward?: number
+  leaveEncashment?: number
 }
 
 export interface ItemResult {
@@ -148,12 +156,14 @@ export interface ItemResult {
   gosiEmployee: number
   gosiEmployer: number
   gosiBase: number
+  eosAward: number
+  leaveEncashment: number
   net: number
 }
 
 /** بندٌ واحد في المسير. الخصومات المقترحة تُراجع في المسودة قبل الاعتماد. */
 export function computeItem(input: ItemInput, month: string, rates: GosiRates): ItemResult {
-  const days = paidDays(month, input.hireDate)
+  const days = paidDays(month, input.hireDate, input.lastDay ?? null)
   const ratio = days / 30
   const part = (v: number) => Math.round(v * ratio)
   const daily = dailyRate(input.salary)
@@ -170,6 +180,8 @@ export function computeItem(input: ItemInput, month: string, rates: GosiRates): 
     gosiEmployee: g.employee,
     gosiEmployer: g.employer,
     gosiBase: g.base,
+    eosAward: input.eosAward ?? 0,
+    leaveEncashment: input.leaveEncashment ?? 0,
     net: 0,
   }
   result.net = netOf({ ...result, additions: input.additions, deductions: input.deductions })
@@ -187,9 +199,11 @@ export function netOf(i: {
   lateDeduction: number
   unpaidLeaveDeduction: number
   gosiEmployee: number
+  eosAward: number
+  leaveEncashment: number
 }): number {
   return (
-    i.basic + i.housing + i.transport + i.otherAllowances + i.additions -
+    i.basic + i.housing + i.transport + i.otherAllowances + i.additions + i.eosAward + i.leaveEncashment -
     i.deductions - i.absenceDeduction - i.lateDeduction - i.unpaidLeaveDeduction - i.gosiEmployee
   )
 }

@@ -82,6 +82,9 @@ export const employees = sqliteTable(
     contractType: text("contract_type"), // fixed | indefinite
     contractEnd: text("contract_end"),
     status: text("status").notNull().default("active"), // active | suspended | terminated
+    // آخر يوم عمل وسبب الانتهاء: يحدّدان شهر التسوية والمكافأة (lib/settlement.ts)
+    terminationDate: text("termination_date"),
+    terminationReason: text("termination_reason"),
     iban: text("iban"),
     bankName: text("bank_name"),
     gosiApplicable: integer("gosi_applicable").notNull().default(1),
@@ -346,6 +349,9 @@ export const payrollItems = sqliteTable(
     gosiEmployer: integer("gosi_employer").notNull().default(0),
     gosiBase: integer("gosi_base").notNull().default(0),
     paidDays: integer("paid_days").notNull().default(30),
+    // التسوية النهائية في شهر انتهاء الخدمة: مكافأة نهاية الخدمة (م84 وم85) وبدل الإجازة (م111)
+    eosAward: integer("eos_award").notNull().default(0),
+    leaveEncashment: integer("leave_encashment").notNull().default(0),
     // عدّلت الموارد البشرية الخصومات المقترحة فلا يكتبها إعادة الاحتساب
     edited: integer("edited").notNull().default(0),
     net: integer("net").notNull().default(0),

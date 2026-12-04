@@ -14,7 +14,9 @@ import { can } from "@/lib/auth/roles"
 import { requireUser } from "@/lib/auth/session"
 import { getDb, schema } from "@/lib/db"
 import { canViewEmployee, employeeFormOptions } from "@/lib/employees"
-import { formatDate, formatPhone } from "@/lib/format"
+import { formatAmount, formatDate, formatPhone } from "@/lib/format"
+import { Money } from "@/components/money"
+import { settlementFor, type Settlement } from "@/lib/settlement-server"
 import { todayRiyadh } from "@/lib/time"
 import { T } from "@/lib/terms"
 import { EmployeeForm } from "../employee-form"
@@ -22,6 +24,43 @@ import { DocumentUpload } from "./document-upload"
 import { SalaryForm } from "./salary-form"
 
 const F = T.employee.f
+const ST = T.employee.settlement
+
+function shareLabel(share: number): string {
+  if (share === 0) return ST.shares.none
+  if (share === 1) return ST.shares.full
+  return share < 0.5 ? ST.shares.third : ST.shares.twoThirds
+}
+
+/** التسوية النهائية كما ستُصرف في مسير شهر آخر يوم عمل. */
+function SettlementCard({ s }: { s: Settlement | null }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{ST.title}</CardTitle>
+        <p className="text-sm text-muted-foreground">{ST.hint}</p>
+      </CardHeader>
+      <CardContent>
+        {s ? (
+          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Detail label={F.terminationDate}><bdi>{formatDate(s.lastDay)}</bdi></Detail>
+            <Detail label={F.terminationReason}>{T.employee.termination[s.reason]}</Detail>
+            <Detail label={ST.wage}><Money value={s.wage / 100} /></Detail>
+            <Detail label={ST.years}><bdi className="tabular-nums">{formatAmount(s.years)}</bdi></Detail>
+            <Detail label={ST.fullAward}><Money value={s.fullAward / 100} /></Detail>
+            <Detail label={ST.share}>{shareLabel(s.share)}</Detail>
+            <Detail label={ST.award}><Money value={s.award / 100} /></Detail>
+            <Detail label={ST.leaveDays}><bdi className="tabular-nums">{formatAmount(s.leaveDays)}</bdi></Detail>
+            <Detail label={ST.leavePay}><Money value={s.leavePay / 100} /></Detail>
+            <Detail label={ST.total}><Money value={(s.award + s.leavePay) / 100} /></Detail>
+          </dl>
+        ) : (
+          <p className="text-sm text-muted-foreground">{ST.missing}</p>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -60,6 +99,8 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
       ? db.select().from(schema.salaryComponents).where(eq(schema.salaryComponents.employeeId, id))
       : [],
   ])
+
+  const settlement = payroll && employee.status === "terminated" ? await settlementFor(employee) : undefined
 
   const salaryValues = { basic: 0, housing: 0, transport: 0, other: 0, effectiveFrom: todayRiyadh() }
   for (const c of salary) {
@@ -116,6 +157,8 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
             </CardContent>
           </Card>
         ) : null}
+
+        {settlement !== undefined ? <SettlementCard s={settlement} /> : null}
 
         {manage || isSelf ? (
           <Card>

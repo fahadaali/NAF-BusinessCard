@@ -24,7 +24,8 @@ import { T } from "@/lib/terms"
 const P = T.payroll
 
 type Item = typeof schema.payrollItems.$inferSelect
-const gross = (i: Item) => i.basic + i.housing + i.transport + i.otherAllowances + i.additions
+const gross = (i: Item) =>
+  i.basic + i.housing + i.transport + i.otherAllowances + i.additions + i.eosAward + i.leaveEncashment
 const cuts = (i: Item) => i.deductions + i.absenceDeduction + i.lateDeduction + i.unpaidLeaveDeduction
 const riyal = (h: number) => h / 100
 
@@ -179,6 +180,7 @@ export default async function PayrollRunPage({ params }: { params: Promise<{ mon
                             </Badge>
                           ))}
                           {i.edited ? <Badge variant="info">{P.edited}</Badge> : null}
+                          {d.settlement ? <Badge variant="info">{T.employee.settlement.title}</Badge> : null}
                         </div>
                       </TableCell>
                     </TableRow>

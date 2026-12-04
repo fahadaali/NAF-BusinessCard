@@ -1,6 +1,8 @@
 "use client"
 
 import * as React from "react"
+
+import { useSubmit } from "@/components/common/action-form"
 import { Upload } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -18,9 +20,15 @@ export function DocumentUpload({
   action: (state: EmployeeFormState, formData: FormData) => Promise<EmployeeFormState>
 }) {
   const [state, formAction, pending] = React.useActionState(action, { ok: false })
+  const onSubmit = useSubmit(formAction)
+  const ref = React.useRef<HTMLFormElement>(null)
+  // نجح الحفظ: يُفرَّغ النموذج لإدخالٍ جديد؛ وعند الخطأ يبقى ما كُتب
+  React.useEffect(() => {
+    if (state.ok) ref.current?.reset()
+  }, [state])
   const err = state.fieldErrors ?? {}
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form ref={ref} onSubmit={onSubmit} className="flex flex-col gap-4">
       <FieldGrid>
         <Field label={T.fields.title} htmlFor="doc-title" error={err.title}>
           <Input id="doc-title" name="title" />

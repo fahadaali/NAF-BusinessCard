@@ -13,6 +13,7 @@ import { enqueueWalletUpdate } from "@/lib/wallet/queue"
 import { T } from "@/lib/terms"
 import { slugify } from "@/lib/slug"
 import { storePhoto } from "@/lib/photo"
+import { TERMINATION_REASONS } from "@/lib/settlement"
 
 const optionalText = z
   .string()
@@ -52,6 +53,11 @@ const employeeInput = z.object({
   contractType: z.enum(["fixed", "indefinite", ""]).transform((v) => v || null).optional(),
   contractEnd: optionalDate,
   status: z.enum(["active", "suspended", "terminated"]).default("active"),
+  terminationDate: optionalDate,
+  terminationReason: z
+    .enum([...TERMINATION_REASONS, ""])
+    .transform((v) => v || null)
+    .optional(),
   iban: optionalText,
   bankName: optionalText,
   gosiClass: z
@@ -66,6 +72,16 @@ const employeeInput = z.object({
 })
   // فئة التأمينات هي المرجع؛ العمود القديم gosiApplicable يُشتقّ منها متى حُدّدت
   .transform((d) => (d.gosiClass ? { ...d, gosiApplicable: d.gosiClass === "exempt" ? 0 : 1 } : d))
+  // انتهاء الخدمة: تاريخه وسببه معاً، ولا يسبق التعيين؛ ويُمحيان إن لم تكن الحالة منتهية
+  .superRefine((d, ctx) => {
+    if (d.status !== "terminated") return
+    if (!d.terminationDate) ctx.addIssue({ code: "custom", path: ["terminationDate"], message: T.errors.required })
+    if (!d.terminationReason) ctx.addIssue({ code: "custom", path: ["terminationReason"], message: T.errors.required })
+    if (d.terminationDate && d.hireDate && d.terminationDate < d.hireDate) {
+      ctx.addIssue({ code: "custom", path: ["terminationDate"], message: T.employee.errors.terminationBeforeHire })
+    }
+  })
+  .transform((d) => (d.status === "terminated" ? d : { ...d, terminationDate: null, terminationReason: null }))
 
 export type EmployeeFormState = {
   ok: boolean

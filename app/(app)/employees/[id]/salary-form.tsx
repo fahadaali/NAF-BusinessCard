@@ -2,6 +2,8 @@
 
 import * as React from "react"
 
+import { useSubmit } from "@/components/common/action-form"
+
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field, FieldGrid } from "@/components/common/field"
@@ -19,6 +21,7 @@ export function SalaryForm({
   values: { basic: number; housing: number; transport: number; other: number; effectiveFrom: string }
 }) {
   const [state, formAction, pending] = React.useActionState(action, { ok: false })
+  const onSubmit = useSubmit(formAction)
   const err = state.fieldErrors ?? {}
   const amount = (name: "basic" | "housing" | "transport" | "other", label: string) => (
     <Field label={label} htmlFor={`salary-${name}`} error={err[name]}>
@@ -35,7 +38,7 @@ export function SalaryForm({
     </Field>
   )
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <FieldGrid>
         {amount("basic", S.basic)}
         {amount("housing", S.housing)}
