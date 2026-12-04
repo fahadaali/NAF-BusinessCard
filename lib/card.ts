@@ -56,6 +56,13 @@ export function saudiDigits(value: string | null): string | null {
 }
 
 /** رابط الاتصال: الرقم الدولي إن أمكن، وإلا الرقم كما هو. */
+/**
+ * ألوان البطاقة إن خلت الفئات: هي ألوان الفئة الافتراضية المبذورة في migrations/0005_cards.sql.
+ * بياناتٌ تُرسل إلى Apple وGoogle وتُطبع، لا ألوان واجهة — فهي حرفية في مصدرٍ واحد تشترك فيه
+ * المحفظة والطباعة فتتطابق البطاقتان.
+ */
+export const DEFAULT_CARD_COLORS = { bg: "#233143", fg: "#FFFFFF" } as const
+
 export function telHref(value: string): string {
   const d = saudiDigits(value)
   return `tel:${d ? `+${d}` : value.replace(/[^\d+]/g, "")}`

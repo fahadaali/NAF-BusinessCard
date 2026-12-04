@@ -2,11 +2,11 @@
 // مسارات Next ومن مستهلك الطابور في worker.ts معاً.
 // الاستيراد نسبيّ عن قصد: يُحزم مع worker.ts خارج Next.
 
-import { and, desc, eq, inArray, isNull, or } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm"
 import type { DrizzleD1Database } from "drizzle-orm/d1"
 
 import * as schema from "../db/schema"
-import { publicCard, type PublicCard } from "../card"
+import { DEFAULT_CARD_COLORS, publicCard, type PublicCard } from "../card"
 import { isDark } from "../color"
 import { T } from "../terms"
 import { appleConfig, apnsConfig, googleConfig, publicOrigin, type WalletEnv } from "./config"
@@ -53,24 +53,35 @@ export async function cardData(db: Db, employeeId: string): Promise<CardData | n
   return {
     employee,
     card,
-    // احتياط إن خلت الفئات: ألوان الفئة الافتراضية المبذورة في migrations/0005_cards.sql
-    bg: category?.bgColor ?? "#233143",
-    fg: category?.fgColor ?? "#FFFFFF",
+    bg: category?.bgColor ?? DEFAULT_CARD_COLORS.bg,
+    fg: category?.fgColor ?? DEFAULT_CARD_COLORS.fg,
     categoryId: category?.id ?? null,
     active: employee.status === "active" && employee.cardActive === 1,
     news: news[0]?.message ?? null,
   }
 }
 
-/** بطاقة الموظف على منصة: تُنشأ عند أول طلب برقم تسلسلي ورمز مصادقة عشوائيين. */
+/**
+ * بطاقة الموظف على منصة: تُنشأ عند أول طلب برقم تسلسلي ورمز مصادقة عشوائيين.
+ * القراءة مرتّبة بالرقم التسلسلي، فلو أنشأ طلبان متزامنان بطاقتين عاد الاثنان — وكل طلبٍ بعدهما —
+ * إلى البطاقة نفسها.
+ */
 export async function ensurePass(db: Db, employeeId: string, platform: Platform) {
-  const existing = await db.query.passes.findFirst({
-    where: and(eq(schema.passes.employeeId, employeeId), eq(schema.passes.platform, platform)),
-  })
+  const find = () =>
+    db.query.passes.findFirst({
+      where: and(eq(schema.passes.employeeId, employeeId), eq(schema.passes.platform, platform)),
+      orderBy: asc(schema.passes.serial),
+    })
+  const existing = await find()
   if (existing) return existing
-  const row = { serial: `${platform === "apple" ? "a" : "g"}${newAuthToken().slice(0, 20)}`, employeeId, platform, authToken: newAuthToken(), updatedAt: nowSec() }
-  await db.insert(schema.passes).values(row)
-  return { ...row, addedAt: null }
+  await db.insert(schema.passes).values({
+    serial: `${platform === "apple" ? "a" : "g"}${newAuthToken().slice(0, 20)}`,
+    employeeId,
+    platform,
+    authToken: newAuthToken(),
+    updatedAt: nowSec(),
+  })
+  return (await find())!
 }
 
 export function passContent(d: CardData, serial: string, authToken: string, origin: string): PassContent {
@@ -142,22 +153,7 @@ export async function syncEmployees(db: Db, env: WalletEnv, employeeIds: string[
   const passes = await db.select().from(schema.passes).where(inArray(schema.passes.employeeId, employeeIds))
   if (!passes.length) return report
 
-  const apple = passes.filter((p) => p.platform === "apple")
-  if (apple.length) {
-    await db.update(schema.passes).set({ updatedAt: nowSec() }).where(inArray(schema.passes.serial, apple.map((p) => p.serial)))
-    const apns = apnsConfig(env)
-    const regs = await db
-      .select({ pushToken: schema.appleRegistrations.pushToken })
-      .from(schema.appleRegistrations)
-      .where(inArray(schema.appleRegistrations.serial, apple.map((p) => p.serial)))
-    const tokens = [...new Set(regs.map((r) => r.pushToken))]
-    if (apns && tokens.length) {
-      const r = await pushPassUpdate(apns, tokens)
-      report.apple = { pushed: r.sent, gone: r.gone.length, failed: r.failed }
-      if (r.gone.length) await db.delete(schema.appleRegistrations).where(inArray(schema.appleRegistrations.pushToken, r.gone))
-    }
-  }
-
+  // Google أولاً: إن تعذّر رمز الدخول أُعيدت الدفعة كلها قبل أن تُشعَر أجهزة Apple، فلا تُكرَّر إشعاراتها
   const google = passes.filter((p) => p.platform === "google")
   const gcfg = googleConfig(env)
   const origin = publicOrigin(env)
@@ -177,6 +173,22 @@ export async function syncEmployees(db: Db, env: WalletEnv, employeeIds: string[
     }
     await db.update(schema.passes).set({ updatedAt: nowSec() }).where(inArray(schema.passes.serial, google.map((p) => p.serial)))
   }
+  const apple = passes.filter((p) => p.platform === "apple")
+  if (apple.length) {
+    await db.update(schema.passes).set({ updatedAt: nowSec() }).where(inArray(schema.passes.serial, apple.map((p) => p.serial)))
+    const apns = apnsConfig(env)
+    const regs = await db
+      .select({ pushToken: schema.appleRegistrations.pushToken })
+      .from(schema.appleRegistrations)
+      .where(inArray(schema.appleRegistrations.serial, apple.map((p) => p.serial)))
+    const tokens = [...new Set(regs.map((r) => r.pushToken))]
+    if (apns && tokens.length) {
+      const r = await pushPassUpdate(apns, tokens)
+      report.apple = { pushed: r.sent, gone: r.gone.length, failed: r.failed }
+      if (r.gone.length) await db.delete(schema.appleRegistrations).where(inArray(schema.appleRegistrations.pushToken, r.gone))
+    }
+  }
+
   return report
 }
 

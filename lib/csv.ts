@@ -2,7 +2,11 @@
 
 export function toCsv(rows: (string | number | null | undefined)[][]): string {
   const cell = (v: string | number | null | undefined) => {
-    const s = v == null ? "" : String(v)
+    // نصٌّ يبدأ بـ = أو @ — أو بـ + أو - ثم غير رقم هاتف — يُنفَّذ معادلةً في Excel: يُسبق بفاصلة عليا.
+    // رقم الهاتف «+966 50…» والأرقام نفسها تبقى كما هي.
+    const raw = v == null ? "" : String(v)
+    const formula = /^[=@\t\r]/.test(raw) || (/^[+-]/.test(raw) && !/^[+-][\d\s().-]*$/.test(raw))
+    const s = typeof v === "string" && formula ? `'${raw}` : raw
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
   return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n")

@@ -33,6 +33,7 @@ const F = C.contacts
 export default async function MyCardPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   const user = await requireUser()
   const employee = user.employee
+  const live = employee.cardActive === 1
   const range = asRange((await searchParams).range)
   const [card, category, stats, contacts, h] = await Promise.all([
     cardOf(employee),
@@ -84,7 +85,7 @@ export default async function MyCardPage({ searchParams }: { searchParams: Promi
                   ) : (
                     <NafLogo className="h-14" />
                   )}
-                  {card.hasPhoto && (
+                  {card.hasPhoto && live && (
                     // eslint-disable-next-line @next/next/no-img-element -- صورة من R2
                     <img src={`/c/${card.slug}/photo`} alt="" className="size-16 rounded-full object-cover" />
                   )}
@@ -100,13 +101,16 @@ export default async function MyCardPage({ searchParams }: { searchParams: Promi
                   </div>
                 </div>
               )}
-              {card && url && <CardShare url={url} svg={qrSvg(url, C.qr)} fileName={card.slug} />}
+              {/* البطاقة المعطّلة لا رابط عاماً لها: لا QR ولا مشاركة ولا vCard تقود إلى صفحة غير موجودة */}
+              {card && url && live && <CardShare url={url} svg={qrSvg(url, C.qr)} fileName={card.slug} />}
               {card && (
                 <div className="flex flex-wrap justify-center gap-2">
-                  <a href={`/c/${card.slug}/vcard`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-2")}>
-                    <Download aria-hidden="true" />
-                    {C.downloadVcard}
-                  </a>
+                  {live ? (
+                    <a href={`/c/${card.slug}/vcard`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-2")}>
+                      <Download aria-hidden="true" />
+                      {C.downloadVcard}
+                    </a>
+                  ) : null}
                   {employee.cardActive ? (
                     <>
                       <a href="/print/cards?sides=2" target="_blank" rel="noopener" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-2")}>

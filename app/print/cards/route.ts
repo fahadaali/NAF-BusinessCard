@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm"
 
 import { can } from "@/lib/auth/roles"
 import { getCurrentUser } from "@/lib/auth/session"
+import { DEFAULT_CARD_COLORS } from "@/lib/card"
 import { cardOf, categoryFor, originOf } from "@/lib/card-server"
 import { getDb, schema } from "@/lib/db"
 import { escapeHtml } from "@/lib/letters"
@@ -48,7 +49,7 @@ export async function GET(request: Request) {
     if (!card) continue
     const cat = await categoryFor(e.cardCategoryId)
     const url = `${origin}/c/${card.slug}`
-    cards.push({ card, url, qrSvg: qrSvg(url), bg: cat?.bgColor ?? "#FFFFFF", fg: cat?.fgColor ?? "#1A1F24" })
+    cards.push({ card, url, qrSvg: qrSvg(url), bg: cat?.bgColor ?? DEFAULT_CARD_COLORS.bg, fg: cat?.fgColor ?? DEFAULT_CARD_COLORS.fg })
   }
 
   const body = cards.length

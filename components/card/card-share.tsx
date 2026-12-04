@@ -25,7 +25,10 @@ export function CardShare({ url, svg, fileName }: { url: string; svg: string; fi
 
   async function downloadPng() {
     const size = 1024
-    const source = svg.replace('fill="currentColor"', 'fill="#000000"')
+    // مقاسٌ صريح للرسم على اللوحة: بعض المتصفحات لا ترسم SVG بلا width وheight
+    const source = svg
+      .replace('fill="currentColor"', 'fill="#000000"')
+      .replace("<svg ", `<svg width="${size}" height="${size}" `)
     const img = new Image()
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`
     await img.decode()

@@ -1,7 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { and, eq, ne } from "drizzle-orm"
+import { and, eq, isNull, ne, or } from "drizzle-orm"
 
 import { audit } from "@/lib/audit"
 import { assertPermission } from "@/lib/auth/session"
@@ -185,7 +185,11 @@ export async function saveCategory(id: string | null, _: FormState, formData: Fo
   const members = await db
     .select({ id: schema.employees.id })
     .from(schema.employees)
-    .where(before.isDefault ? undefined : eq(schema.employees.cardCategoryId, id))
+    .where(
+      before.isDefault
+        ? or(eq(schema.employees.cardCategoryId, id), isNull(schema.employees.cardCategoryId))
+        : eq(schema.employees.cardCategoryId, id),
+    )
   await enqueueWalletUpdate(members.map((m) => m.id))
   revalidatePath("/cards")
   return done(T.success.saved)
@@ -198,6 +202,9 @@ export async function makeDefaultCategory(id: string): Promise<FormState> {
   await db.update(schema.cardCategories).set({ isDefault: 0 }).where(ne(schema.cardCategories.id, id))
   await db.update(schema.cardCategories).set({ isDefault: 1 }).where(eq(schema.cardCategories.id, id))
   await audit({ actorId: user.userId, action: "card_category.default", entity: "card_category", entityId: id })
+  // من بلا فئة تتبدّل ألوانه مع الافتراضية
+  const followers = await db.select({ id: schema.employees.id }).from(schema.employees).where(isNull(schema.employees.cardCategoryId))
+  await enqueueWalletUpdate(followers.map((m) => m.id))
   revalidatePath("/cards")
   return done(T.success.saved)
 }

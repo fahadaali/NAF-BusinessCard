@@ -1,7 +1,7 @@
 import "server-only"
 import { and, count, desc, eq, gte, inArray } from "drizzle-orm"
 
-import { getDb, schema } from "@/lib/db"
+import { getDb, getEnv, schema } from "@/lib/db"
 import { newId, nowEpoch } from "@/lib/ids"
 import { publicCard, type PublicCard } from "@/lib/card"
 
@@ -13,11 +13,6 @@ export type StatRange = (typeof STAT_RANGES)[number]
 export function asRange(v: string | undefined): StatRange {
   const n = Number(v)
   return (STAT_RANGES as readonly number[]).includes(n) ? (n as StatRange) : 30
-}
-
-export interface CardColors {
-  bg: string
-  fg: string
 }
 
 /** فئة البطاقة: فئة الموظف، أو الافتراضية. ألوانها بيانات محفظة لا رموز واجهة. */
@@ -84,8 +79,13 @@ export async function topCards(days: StatRange, limit = 10) {
     .limit(limit)
 }
 
-/** أصل الموقع كما وصل إليه الطلب — لروابط البطاقة ورمزها. */
+/**
+ * أصل روابط البطاقة ورمزها: PUBLIC_ORIGIN إن ضُبط — وهو ما تستعمله المحفظة — فتشير البطاقة
+ * المطبوعة والرقمية والمحفظة إلى نطاقٍ واحد، وإلا فالأصل كما وصل إليه الطلب.
+ */
 export function originOf(h: Headers): string {
+  const configured = (getEnv() as CloudflareEnv & { PUBLIC_ORIGIN?: string }).PUBLIC_ORIGIN
+  if (configured) return configured.replace(/\/+$/, "")
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost"
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")
   return `${proto}://${host}`
