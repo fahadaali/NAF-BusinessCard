@@ -154,3 +154,14 @@ export function FormMessage({ state }: { state?: FormState }) {
 export function useFormStateContext() {
   return React.useContext(StateContext)
 }
+
+/** خطأ حقلٍ لمجموعة خانات لا يناسبها FormField (fieldset ووسيلة إيضاحه). */
+export function FieldError({ name, id }: { name: string; id: string }) {
+  const state = React.useContext(StateContext)
+  const error = state.fieldErrors?.[name]
+  return error ? (
+    <p id={id} className="text-sm text-destructive">
+      {error}
+    </p>
+  ) : null
+}

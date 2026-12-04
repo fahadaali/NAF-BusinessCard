@@ -58,6 +58,6 @@ export async function decide(approvalId: string, _: FormState, formData: FormDat
     after: { step: row.step, role: row.approverRole, note },
   })
   revalidatePath("/approvals")
-  revalidatePath(type === "leave" ? "/leaves" : "/requests")
+  revalidatePath(type === "leave" ? "/leaves" : type === "request" ? "/requests" : "/attendance")
   return done(decision === "approved" ? T.approvals.approved : T.approvals.rejected)
 }

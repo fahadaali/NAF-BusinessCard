@@ -6,7 +6,7 @@ import { getDb, schema } from "@/lib/db"
 import { newId } from "@/lib/ids"
 import { canAct, currentStep, planSteps, type ChainRole } from "@/lib/approvals-core"
 
-export type SubjectType = "leave" | "request"
+export type SubjectType = "leave" | "request" | "attendance_correction"
 export type ApprovalRow = typeof schema.approvals.$inferSelect
 
 /** يبدأ مسار الاعتماد لموضوعٍ جديد. */
@@ -49,7 +49,7 @@ export async function pendingFor(
     .where(and(eq(schema.approvals.decision, "pending"), hr ? or(mine, eq(schema.approvals.approverRole, "hr")) : mine))
 
   const out: ApprovalRow[] = []
-  for (const type of ["leave", "request"] as const) {
+  for (const type of ["leave", "request", "attendance_correction"] as const) {
     const ids = [...new Set(candidates.filter((c) => c.subjectType === type).map((c) => c.subjectId))]
     const [steps, owners] = await Promise.all([stepsBySubject(type, ids), subjectEmployees(type, ids)])
     for (const id of ids) {

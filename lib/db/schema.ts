@@ -213,6 +213,7 @@ export const officeLocations = sqliteTable("office_locations", {
   lat: real("lat").notNull(),
   lng: real("lng").notNull(),
   radiusM: integer("radius_m").notNull().default(150),
+  active: integer("active").notNull().default(1),
 })
 
 export const attendanceRecords = sqliteTable(
@@ -227,6 +228,13 @@ export const attendanceRecords = sqliteTable(
     inLng: real("in_lng"),
     outLat: real("out_lat"),
     outLng: real("out_lng"),
+    // الموقع المطابق وهل كان التسجيل خارج نطاقه — يُقبل موسوماً (قرار ناف)
+    inLocationId: text("in_location_id"),
+    outLocationId: text("out_location_id"),
+    inOutside: integer("in_outside").notNull().default(0),
+    outOutside: integer("out_outside").notNull().default(0),
+    inAccuracyM: integer("in_accuracy_m"),
+    outAccuracyM: integer("out_accuracy_m"),
     lateMinutes: integer("late_minutes").notNull().default(0),
     earlyMinutes: integer("early_minutes").notNull().default(0),
     status: text("status").notNull().default("present"), // present | absent | leave | holiday | weekend
@@ -241,6 +249,7 @@ export const attendanceCorrections = sqliteTable("attendance_corrections", {
   date: text("date").notNull(),
   checkIn: integer("check_in"),
   checkOut: integer("check_out"),
+  kind: text("kind").notNull().default("both"), // check_in | check_out | both
   reason: text("reason").notNull(),
   status: text("status").notNull().default("pending"),
   createdAt: integer("created_at").notNull().default(now),

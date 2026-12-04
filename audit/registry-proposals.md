@@ -172,3 +172,115 @@
 | ملغى (حالة) | `Ban` | لا | متوسطة | مسجّلة لـ«مستبعدة» |
 
 المسجّلة بمعانيها كما هي: `Paperclip` (مرفق) · `Printer` (طباعة) · `Send` (إرسال) · `Plus` (إضافة) · `Trash2` (حذف).
+
+## ٤. المرحلة ٦: الحضور والانصراف
+
+### ٤-١ المصطلحات
+
+| المفتاح | النص | الوسم | ملاحظة |
+|---|---|---|---|
+| `attendance.title` | الحضور والانصراف | P |  |
+| `attendance.checkIn` | تسجيل الحضور | P |  |
+| `attendance.checkOut` | تسجيل الانصراف | P |  |
+| `attendance.checkedIn` | تم تسجيل الحضور | R-نمط | «تم ‹المصدر›» |
+| `attendance.checkedOut` | تم تسجيل الانصراف | R-نمط |  |
+| `attendance.locating` | جارٍ تحديد الموقع | R-نمط | «جارٍ ‹المصدر›» |
+| `attendance.noLocation` | سُجّل بلا موقع لأن المتصفح لم يُتح موقعك، ويظهر موسوماً خارج النطاق. | P |  |
+| `attendance.alreadyIn` | سجّلت حضورك اليوم من قبل. | P |  |
+| `attendance.notIn` | سجّل حضورك أولاً، ثم انصرافك. | P |  |
+| `attendance.alreadyOut` | اكتمل تسجيل اليوم: حضوراً وانصرافاً. | P |  |
+| `attendance.today` | اليوم | P |  |
+| `attendance.in` | الحضور | P |  |
+| `attendance.out` | الانصراف | P |  |
+| `attendance.late` | التأخير | P |  |
+| `attendance.early` | الخروج المبكر | P |  |
+| `attendance.minutes` | دقيقة | P |  |
+| `attendance.outside` | خارج النطاق | P |  |
+| `attendance.inside` | داخل النطاق | P |  |
+| `attendance.location` | الموقع | P |  |
+| `attendance.distance` | على بعد ${m} م من أقرب موقع | P |  |
+| `attendance.noCheckOut` | بلا انصراف | P |  |
+| `attendance.month` | سجلّ الشهر | P |  |
+| `attendance.monthEmpty` | لا سجلات هذا الشهر بعد. سجّل حضورك اليوم لتبدأ. | R-نمط | §٤ |
+| `attendance.date` | التاريخ | R-نمط |  |
+| `attendance.status.present` | حاضر | P |  |
+| `attendance.status.absent` | غائب | P |  |
+| `attendance.status.leave` | إجازة | P |  |
+| `attendance.status.holiday` | عطلة رسمية | P |  |
+| `attendance.status.weekend` | راحة أسبوعية | P |  |
+| `attendance.correction.title` | طلب تصحيح | P |  |
+| `attendance.correction.subject` | تصحيح حضور | P |  |
+| `attendance.correction.kind` | ما يُصحَّح | P |  |
+| `attendance.correction.both` | الحضور والانصراف | P |  |
+| `attendance.correction.checkIn` | الحضور وحده | P |  |
+| `attendance.correction.checkOut` | الانصراف وحده | P |  |
+| `attendance.correction.inTime` | وقت الحضور | P |  |
+| `attendance.correction.outTime` | وقت الانصراف | P |  |
+| `attendance.correction.reason` | السبب | P |  |
+| `attendance.correction.future` | لا يُصحَّح يومٌ لم يأتِ بعد. | P |  |
+| `attendance.locations.title` | مواقع المكاتب | P |  |
+| `attendance.locations.add` | إضافة موقع | R-نمط |  |
+| `attendance.locations.name` | اسم الموقع | P |  |
+| `attendance.locations.lat` | خط العرض | P |  |
+| `attendance.locations.lng` | خط الطول | P |  |
+| `attendance.locations.radius` | نصف القطر بالمتر | P |  |
+| `attendance.locations.hint` | انقر على الخريطة لوضع الدبوس، أو اسحبه، أو استعمل موقعك الحالي. الدائرة نطاق التسجيل. | P |  |
+| `attendance.locations.myLocation` | موقعي الحالي | P |  |
+| `attendance.locations.empty` | لم تُضِف أي موقع بعد. حدّد موقع المكتب الأول على الخريطة. | R-نمط |  |
+| `attendance.locations.pickFirst` | حدّد الموقع على الخريطة أولاً. | P |  |
+| `attendance.shifts.title` | الدوام | P |  |
+| `attendance.shifts.name` | اسم الدوام | P |  |
+| `attendance.shifts.start` | بداية الدوام | P |  |
+| `attendance.shifts.end` | نهاية الدوام | P |  |
+| `attendance.shifts.grace` | مهلة السماح بالدقائق | P |  |
+| `attendance.shifts.days` | أيام العمل | P |  |
+| `attendance.shifts.endBeforeStart` | نهاية الدوام قبل بدايته. الدوام الليلي غير مدعوم بعد. | P |  |
+| `attendance.shifts.add` | إضافة دوام | R-نمط |  |
+| `attendance.shifts.default` | الافتراضي | P |  |
+| `attendance.shifts.empty` | لم تُضِف دواماً بعد. أضف الدوام الأول ليُحسب التأخير عليه. | R-نمط |  |
+| `attendance.shifts.weekdays` | [الأحد, الاثنين, الثلاثاء, الأربعاء, الخميس, الجمعة, السبت] | P |  |
+| `attendance.report.title` | تقرير الحضور | P |  |
+| `attendance.report.employee` | الموظف | P |  |
+| `attendance.report.day` | يوم | P |  |
+| `attendance.report.monthView` | شهر | P |  |
+| `attendance.report.presentDays` | أيام الحضور | P |  |
+| `attendance.report.absentDays` | أيام الغياب | P |  |
+| `attendance.report.leaveDays` | أيام الإجازة | P |  |
+| `attendance.report.lateTotal` | دقائق التأخير | P |  |
+| `attendance.report.earlyTotal` | دقائق الخروج المبكر | P |  |
+| `attendance.report.outsideCount` | مرات خارج النطاق | P |  |
+| `attendance.report.close` | إقفال اليوم | P |  |
+| `attendance.report.closed` | تم إقفال اليوم — ${n} سجلاً جديداً | R-نمط |  |
+| `attendance.report.closeHint` | يُكتب لكل من لم يسجّل حالُه في ذلك اليوم: غياب أو إجازة أو عطلة أو راحة. يجري آلياً بعد منتصف كل ليلة. | P |  |
+| `attendance.report.closeFuture` | لا يُقفل يومٌ لم ينتهِ بعد. | P |  |
+| `attendance.report.empty` | لا سجلات لهذا اليوم بعد. تظهر هنا مع أول تسجيل. | R-نمط |  |
+| `attendance.report.show` | عرض | P |  |
+
+**بندان يحتاجان قراراً:**
+
+1. **حالات يوم الحضور الخمس** (حاضر، غائب، إجازة، عطلة رسمية، راحة أسبوعية) حالاتٌ تُعرض للمستخدم، فتلزمها — بحكم «لا حالة غير موثّقة» — ألوانٌ وأيقونات مسجّلة. المقترح في ٤-٢.
+2. **وسم «خارج النطاق»** حالةٌ ثانوية على السجلّ لا حالةُ يوم: التسجيل مقبول ومعلَّم (قرار ناف). لونه `warning` مع أيقونة `MapPinOff`.
+
+### ٤-٢ الأيقونات
+
+| المعنى | الأيقونة | تُقلب؟ | الثقة | ملاحظة |
+|---|---|---|---|---|
+| زرّ تسجيل الحضور والانصراف | `Fingerprint` | لا | متوسطة | نفس أيقونة القسم في القائمة. `LogIn`/`LogOut` مسجّلتان للدخول والخروج من المنصة فلا تُستعاران |
+| حاضر (حالة يوم) | `CircleCheck` · `success` | لا | متوسطة | مسجّلة لـ«معتمد» و«نشط» |
+| غائب (حالة يوم) | `UserRoundX` · `destructive` | لا | **منخفضة** | لا مقابل؛ `UserX` مسجّلة فعلَ إزالة |
+| إجازة (حالة يوم) | `CalendarDays` · `info` | لا | متوسطة | أيقونة قسم الإجازات |
+| عطلة رسمية / راحة أسبوعية | `CalendarOff` · `default` | لا | **منخفضة** | الحالتان تشتركان في الأيقونة ويفرّقهما النص |
+| خارج النطاق (وسم) | `MapPinOff` · `warning` | لا | متوسطة | `MapPin` مسجّلة لـ«نشاط تجاري على الخرائط» |
+| مواقع المكاتب | `MapPinned` | لا | متوسطة | |
+| موقعي الحالي | `LocateFixed` | لا | عالية | الاصطلاح الشائع في الخرائط |
+| تقرير الحضور | `Sheet` | لا | **منخفضة** | `ChartColumn` للتقرير المالي، و`ClipboardList` لسجلّ النظام |
+| الدوام | `Settings` | لا | متوسطة | إعدادات الوحدة كما في الإجازات |
+
+المسجّلة بمعانيها كما هي: `Pencil` (تعديل) · `Plus` (إضافة) · `FileOutput` (تصدير) · `Send` (إرسال).
+
+### ٤-٣ الخريطة
+
+- **OpenStreetMap عبر Leaflet** (`leaflet@1.9.4` مثبّتة بإصدار دقيق). أول اعتماد لخريطة في منصات ناف، فيُقترح تسجيلها مكوّناً مشتركاً `naf-location-picker` إن احتاجتها منصة أخرى.
+- حاوية الخريطة `dir="ltr"` لأن أدوات Leaflet مبنية على اتجاه فيزيائي، ونسبة OpenStreetMap ظاهرة كما تشترط رخصته.
+- لونا الدبوس والدائرة يُقرآن من `--primary` و`--muted-foreground` وقت التشغيل: Leaflet يكتب خصائص SVG لا تقبل `var()`.
+- صور الخريطة من `tile.openstreetmap.org`. سياسة استعمالها تمنع الحمل الكثيف؛ صفحة المواقع إدارية قليلة الزيارة، فإن اتسع الاستعمال يُنتقل إلى مزوّد صور مستضاف.

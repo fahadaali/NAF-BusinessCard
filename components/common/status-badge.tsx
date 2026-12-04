@@ -1,5 +1,8 @@
 import {
   Ban,
+  CalendarDays,
+  CalendarOff,
+  UserRoundX,
   CircleCheck,
   CircleSlash,
   CircleX,
@@ -26,6 +29,12 @@ const STATUS: Record<string, { label: string; Icon: LucideIcon; variant: Variant
   active: { label: T.status.active, Icon: CircleCheck, variant: "success" },
   suspended: { label: T.status.disabled, Icon: CircleSlash, variant: "default" },
   terminated: { label: T.status.terminated, Icon: CircleSlash, variant: "default" },
+  // حال يوم الحضور — مقترحة في audit/registry-proposals.md
+  present: { label: T.attendance.status.present, Icon: CircleCheck, variant: "success" },
+  absent: { label: T.attendance.status.absent, Icon: UserRoundX, variant: "destructive" },
+  leave: { label: T.attendance.status.leave, Icon: CalendarDays, variant: "info" },
+  holiday: { label: T.attendance.status.holiday, Icon: CalendarOff, variant: "default" },
+  weekend: { label: T.attendance.status.weekend, Icon: CalendarOff, variant: "default" },
 }
 
 export function StatusBadge({ status }: { status: string }) {

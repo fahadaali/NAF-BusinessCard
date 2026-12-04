@@ -34,3 +34,10 @@ export function eachDate(start: string, end: string): string[] {
   }
   return out
 }
+
+/** تاريخ YYYY-MM-DD ووقت HH:MM بتوقيت الرياض → لحظة بالثواني. */
+export function riyadhEpoch(date: string, hhmm: string): number {
+  const [y, m, d] = date.split("-").map(Number)
+  const [h, min] = hhmm.split(":").map(Number)
+  return Math.floor((Date.UTC(y, m - 1, d, h, min) - RIYADH_OFFSET_MS) / 1000)
+}

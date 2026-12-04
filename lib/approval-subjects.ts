@@ -6,6 +6,10 @@ import { getDb, schema } from "@/lib/db"
 import { sickPayTiers } from "@/lib/leave"
 import { liveLeaves, sickUsedBefore } from "@/lib/leave-data"
 import { issueLetter } from "@/lib/letters-server"
+import { applyCorrection } from "@/lib/attendance-server"
+import { formatTime, isolate } from "@/lib/format"
+import { riyadhClock } from "@/lib/time"
+import { T } from "@/lib/terms"
 
 // ما يعرفه محرّك الاعتماد عن كل نوع موضوع: صاحبه، ووصفه في الطابور،
 // وما يحدث عند البتّ النهائي فيه.
@@ -25,6 +29,13 @@ export interface SubjectSummary {
 export async function subjectEmployees(type: SubjectType, ids: string[]): Promise<Map<string, string>> {
   const db = getDb()
   if (!ids.length) return new Map()
+  if (type === "attendance_correction") {
+    const rows = await db
+      .select({ id: schema.attendanceCorrections.id, employeeId: schema.attendanceCorrections.employeeId })
+      .from(schema.attendanceCorrections)
+      .where(inArray(schema.attendanceCorrections.id, ids))
+    return new Map(rows.map((r) => [r.id, r.employeeId]))
+  }
   const rows =
     type === "leave"
       ? await db
@@ -61,6 +72,28 @@ export async function describeSubjects(type: SubjectType, ids: string[]): Promis
         text: r.leave.reason,
         attachmentHref: r.leave.attachmentKey ? `/api/files/leave/${r.leave.id}` : undefined,
         createdAt: r.leave.createdAt,
+      })
+    }
+  } else if (type === "attendance_correction") {
+    const rows = await db
+      .select({ c: schema.attendanceCorrections, employeeName: schema.employees.nameAr })
+      .from(schema.attendanceCorrections)
+      .innerJoin(schema.employees, eq(schema.employees.id, schema.attendanceCorrections.employeeId))
+      .where(inArray(schema.attendanceCorrections.id, ids))
+    const A = T.attendance
+    for (const r of rows) {
+      const times = [
+        r.c.checkIn !== null ? `${A.in} ${isolate(formatTime(riyadhClock(r.c.checkIn)))}` : null,
+        r.c.checkOut !== null ? `${A.out} ${isolate(formatTime(riyadhClock(r.c.checkOut)))}` : null,
+      ].filter(Boolean)
+      out.set(r.c.id, {
+        employeeId: r.c.employeeId,
+        employeeName: r.employeeName,
+        title: A.correction.subject,
+        startDate: r.c.date,
+        endDate: r.c.date,
+        text: [times.join(" · "), r.c.reason].filter(Boolean).join("\n"),
+        createdAt: r.c.createdAt,
       })
     }
   } else {
@@ -105,6 +138,16 @@ export async function finalize(type: SubjectType, id: string, result: "approved"
       .update(schema.leaveRequests)
       .set({ status: result, ...(payTiers ? { payTiers } : {}) })
       .where(and(eq(schema.leaveRequests.id, id), eq(schema.leaveRequests.status, "pending")))
+    return
+  }
+
+  if (type === "attendance_correction") {
+    const updated = await db
+      .update(schema.attendanceCorrections)
+      .set({ status: result })
+      .where(and(eq(schema.attendanceCorrections.id, id), eq(schema.attendanceCorrections.status, "pending")))
+      .returning()
+    if (result === "approved" && updated[0]) await applyCorrection(updated[0])
     return
   }
 

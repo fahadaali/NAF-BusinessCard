@@ -14,6 +14,12 @@ import {
   handleLogout,
 } from "naf-auth"
 
+import { drizzle } from "drizzle-orm/d1"
+
+import * as schema from "./lib/db/schema"
+import { closeDay } from "./lib/attendance-close"
+import { todayRiyadh } from "./lib/time"
+
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- الملف يُولَّد عند البناء فقد يغيب
 // @ts-ignore: يُولَّد عند `opennextjs-cloudflare build`
 import { default as nextHandler } from "./.open-next/worker.js"
@@ -78,6 +84,15 @@ const gateway = {
     }
 
     return nextHandler.fetch(new Request(request, { headers }), env, ctx)
+  },
+
+  // الإقفال اليومي: cron ‏21:05 UTC = ‏00:05 بتوقيت الرياض، فيُقفل اليوم الذي انتهى للتوّ.
+  async scheduled(controller: ScheduledController, env: CloudflareEnv, ctx: ExecutionContext): Promise<void> {
+    const now = new Date(controller.scheduledTime)
+    const yesterday = todayRiyadh(new Date(now.getTime() - 24 * 60 * 60 * 1000))
+    ctx.waitUntil(
+      closeDay(drizzle(env.DB, { schema }), yesterday).then((counts) => console.log("attendance.close", yesterday, counts)),
+    )
   },
 }
 

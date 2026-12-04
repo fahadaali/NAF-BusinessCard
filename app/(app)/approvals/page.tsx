@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/common/empty-state"
 import { Forbidden } from "@/components/common/forbidden"
 import { PageHeader } from "@/components/common/page-header"
 import { decide } from "@/lib/actions/approvals"
-import { pendingFor } from "@/lib/approvals"
+import { pendingFor, type SubjectType } from "@/lib/approvals"
 import { describeSubjects, subjectEmployees, type SubjectSummary } from "@/lib/approval-subjects"
 import { userWith } from "@/lib/auth/session"
 import { formatDate, formatNumber } from "@/lib/format"
@@ -22,10 +22,13 @@ export default async function ApprovalsPage() {
   if (!allowed) return <Page><Forbidden /></Page>
 
   const pending = await pendingFor(user, subjectEmployees)
-  const [leaves, requests] = await Promise.all([
-    describeSubjects("leave", pending.filter((p) => p.subjectType === "leave").map((p) => p.subjectId)),
-    describeSubjects("request", pending.filter((p) => p.subjectType === "request").map((p) => p.subjectId)),
+  const ofType = (type: SubjectType) => pending.filter((p) => p.subjectType === type).map((p) => p.subjectId)
+  const [leaves, requests, corrections] = await Promise.all([
+    describeSubjects("leave", ofType("leave")),
+    describeSubjects("request", ofType("request")),
+    describeSubjects("attendance_correction", ofType("attendance_correction")),
   ])
+  const described = { leave: leaves, request: requests, attendance_correction: corrections }
 
   return (
     <Page>
@@ -39,7 +42,7 @@ export default async function ApprovalsPage() {
       ) : (
         <ul className="flex flex-col gap-4">
           {pending.map((p) => {
-            const s = (p.subjectType === "leave" ? leaves : requests).get(p.subjectId)
+            const s = described[p.subjectType as SubjectType]?.get(p.subjectId)
             if (!s) return null
             return (
               <li key={p.id}>
@@ -92,7 +95,14 @@ function Summary({ s, step }: { s: SubjectSummary; step: string }) {
         <dt className="text-sm text-muted-foreground">{A.subject}</dt>
         <dd className="font-medium">{s.title}</dd>
       </div>
-      {s.startDate && s.endDate ? (
+      {s.startDate && s.days === undefined ? (
+        <div>
+          <dt className="text-sm text-muted-foreground">{T.attendance.date}</dt>
+          <dd>
+            <bdi>{formatDate(s.startDate)}</bdi>
+          </dd>
+        </div>
+      ) : s.startDate && s.endDate ? (
         <div>
           <dt className="text-sm text-muted-foreground">{T.leaves.period}</dt>
           <dd>

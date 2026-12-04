@@ -24,6 +24,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
+    "leaflet": "1.9.4",
     "lucide-react": "1.27.0",
     "naf-auth": "github:fahadaali/naf-auth#v3.4.0",
     "next": "16.5.0",
@@ -36,6 +37,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/leaflet": "1.9.23",
     "@types/node": "^22.20.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
