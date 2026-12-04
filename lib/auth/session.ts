@@ -1,0 +1,107 @@
+import "server-only"
+import { cache } from "react"
+import { headers } from "next/headers"
+import { redirect } from "next/navigation"
+import { eq } from "drizzle-orm"
+
+import { getDb, getEnv, schema } from "@/lib/db"
+import { can, isRole, type Permission, type Role } from "./roles"
+
+// تُحقن في worker.ts بعد تحقّق naf-auth. لا تُقرأ إلا من هنا.
+const USER_HEADER = "x-naf-user"
+
+export interface CurrentUser {
+  /** sub من naf-id */
+  userId: string
+  role: Role
+  email: string
+  name: string | null
+  /** سجلّ الموظف المرتبط بالبريد — المنصة هي مصدر بيانات الموظفين */
+  employee: typeof schema.employees.$inferSelect
+}
+
+interface Identity {
+  id: string
+  role: string
+  email: string | null
+  name: string | null
+}
+
+async function readIdentity(): Promise<Identity | null> {
+  const raw = (await headers()).get(USER_HEADER)
+  if (raw) {
+    try {
+      return JSON.parse(decodeURIComponent(raw)) as Identity
+    } catch {
+      return null
+    }
+  }
+
+  // `next dev` لا يمرّ بالبوّابة. في التطوير وحده يُعامَل بريدٌ محدّد كأنه داخل.
+  if (process.env.NODE_ENV === "development") {
+    const env = getEnv() as CloudflareEnv & { DEV_USER_EMAIL?: string; DEV_USER_ROLE?: string }
+    if (env.DEV_USER_EMAIL) {
+      // الدور من جدول الأعضاء كما في الإنتاج، وإلا DEV_USER_ROLE.
+      const member = await getDb().query.members.findFirst({
+        where: eq(schema.members.email, env.DEV_USER_EMAIL.toLowerCase()),
+      })
+      return {
+        id: member?.userId ?? `dev:${env.DEV_USER_EMAIL}`,
+        role: member?.role ?? env.DEV_USER_ROLE ?? "employee",
+        email: env.DEV_USER_EMAIL,
+        name: null,
+      }
+    }
+  }
+  return null
+}
+
+/** المستخدم الحالي أو null. مخبّأ لكل طلب. */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const identity = await readIdentity()
+  if (!identity?.email) return null
+
+  const db = getDb()
+  const email = identity.email.toLowerCase()
+  const employee = await db.query.employees.findFirst({
+    where: eq(schema.employees.email, email),
+  })
+  if (!employee || employee.status !== "active") return null
+
+  return {
+    userId: identity.id,
+    role: isRole(identity.role) ? identity.role : "employee",
+    email,
+    name: identity.name,
+    employee,
+  }
+})
+
+/** للصفحات: يعيد المستخدم أو يحوّل إلى صفحة الرفض. */
+export async function requireUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser()
+  if (!user) redirect("/denied?r=not_member")
+  return user
+}
+
+/**
+ * للصفحات: يعيد المستخدم وهل يملك الصلاحية. الصفحة تعرض <Forbidden /> عند
+ * عدمها — لا تحويل إلى /denied، فتلك لأربعة رموز منع الدخول وحدها.
+ */
+export async function userWith(permission: Permission): Promise<{ user: CurrentUser; allowed: boolean }> {
+  const user = await requireUser()
+  return { user, allowed: can(user.role, permission) }
+}
+
+export class ForbiddenError extends Error {
+  constructor() {
+    super("forbidden")
+  }
+}
+
+/** لإجراءات الخادم ومسارات API: يرمي بدل التحويل. */
+export async function assertPermission(permission: Permission): Promise<CurrentUser> {
+  const user = await getCurrentUser()
+  if (!user || !can(user.role, permission)) throw new ForbiddenError()
+  return user
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "naf-hr",
+  // البوّابة: تتحقّق من الجلسة عبر naf-auth ثم تسلّم الطلب إلى OpenNext.
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "naf-hr" }],
+  "vars": {
+    "PLATFORM_ID": "naf-hr",
+    "AUTH_ISSUER": "https://app.naflaw.sa",
+    "DEFAULT_ROLE": "employee"
+  },
+  // المعرّفات تُستبدل بعد إنشاء الموارد: wrangler d1 create naf-hr …
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "naf-hr",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [{ "binding": "AUTH_KV", "id": "00000000000000000000000000000000" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "naf-hr-files" }],
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true }
+}
