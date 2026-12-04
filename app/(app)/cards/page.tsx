@@ -1,9 +1,9 @@
 import { asc } from "drizzle-orm"
-import { CircleCheck, CircleSlash, Download } from "lucide-react"
+import { CircleCheck, CircleSlash, Download, Printer } from "lucide-react"
 
 import { Page } from "@/components/ui/app-shell"
 import { Badge } from "@/components/ui/badge"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Input, Select } from "@/components/common/controls"
@@ -23,6 +23,7 @@ import { T } from "@/lib/terms"
 
 const C = T.card
 const A = C.admin
+const P = C.print
 
 type Category = typeof schema.cardCategories.$inferSelect
 
@@ -107,12 +108,58 @@ export default async function CardsAdminPage({ searchParams }: { searchParams: P
 
         <Card>
           <CardHeader>
+            <CardTitle>{P.action}</CardTitle>
+            <CardDescription>{P.hint}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {/* نموذج GET يفتح ملف الطباعة في لسان جديد. خانات الموظفين في الجدول أدناه تنتمي إليه بالسمة form */}
+            <form id="print-cards" action="/print/cards" method="get" target="_blank" className="flex flex-col gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="mb-1.5 text-sm font-medium">{P.sides}</legend>
+                  <div className="flex flex-wrap gap-x-5 gap-y-2">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="radio" name="sides" value="2" defaultChecked className="size-4 accent-primary" />
+                      {P.two}
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="radio" name="sides" value="1" className="size-4 accent-primary" />
+                      {P.one}
+                    </label>
+                  </div>
+                </fieldset>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="print-category" className="text-sm font-medium">
+                    {P.scope}
+                  </label>
+                  <Select id="print-category" name="category" defaultValue="" aria-describedby="print-selected-hint">
+                    <option value="">{P.allActive}</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>{c.nameAr}</option>
+                    ))}
+                  </Select>
+                  <p id="print-selected-hint" className="text-sm text-muted-foreground">{P.selectedHint}</p>
+                </div>
+              </div>
+              <div>
+                <Button type="submit" className="gap-2">
+                  <Printer aria-hidden="true" />
+                  {P.action}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
             <CardTitle>{A.employees}</CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead><span className="sr-only">{P.select}</span></TableHead>
                   <TableHead>{T.card.contacts.name}</TableHead>
                   <TableHead>{T.employee.f.department}</TableHead>
                   <TableHead>{A.category}</TableHead>
@@ -123,6 +170,17 @@ export default async function CardsAdminPage({ searchParams }: { searchParams: P
               <TableBody>
                 {active.map((e) => (
                   <TableRow key={e.id}>
+                    <TableCell>
+                      <input
+                        type="checkbox"
+                        form="print-cards"
+                        name="ids"
+                        value={e.id}
+                        disabled={!e.cardActive}
+                        aria-label={`${P.select}: ${e.nameAr}`}
+                        className="size-4 accent-primary"
+                      />
+                    </TableCell>
                     <TableCell>
                       <div className="font-medium">{e.nameAr}</div>
                       {e.cardSlug && (

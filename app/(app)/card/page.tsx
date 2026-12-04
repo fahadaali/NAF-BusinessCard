@@ -1,5 +1,5 @@
 import { headers } from "next/headers"
-import { Download, Info, TriangleAlert } from "lucide-react"
+import { Download, Info, Printer, TriangleAlert } from "lucide-react"
 
 import { Page } from "@/components/ui/app-shell"
 import { Alert } from "@/components/ui/alert"
@@ -89,10 +89,24 @@ export default async function MyCardPage({ searchParams }: { searchParams: Promi
               )}
               {card && url && <CardShare url={url} svg={qrSvg(url, C.qr)} fileName={card.slug} />}
               {card && (
-                <a href={`/c/${card.slug}/vcard`} className={cn(buttonVariants({ variant: "outline" }), "gap-2 self-center")}>
-                  <Download aria-hidden="true" />
-                  {C.downloadVcard}
-                </a>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <a href={`/c/${card.slug}/vcard`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-2")}>
+                    <Download aria-hidden="true" />
+                    {C.downloadVcard}
+                  </a>
+                  {employee.cardActive ? (
+                    <>
+                      <a href="/print/cards?sides=2" target="_blank" rel="noopener" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-2")}>
+                        <Printer aria-hidden="true" />
+                        {`${C.print.preview}: ${C.print.two}`}
+                      </a>
+                      <a href="/print/cards?sides=1" target="_blank" rel="noopener" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-2")}>
+                        <Printer aria-hidden="true" />
+                        {`${C.print.preview}: ${C.print.one}`}
+                      </a>
+                    </>
+                  ) : null}
+                </div>
               )}
             </CardContent>
           </Card>
