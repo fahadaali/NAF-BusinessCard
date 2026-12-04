@@ -14,6 +14,7 @@
     "PLATFORM_ID": "naf-hr",
     "AUTH_ISSUER": "https://app.naflaw.sa",
     "DEFAULT_ROLE": "employee"
+    // ALERT_FROM يُضاف هنا بعد توثيق نطاق المرسل في Resend — lib/expiry-alerts.ts
   },
   // المعرّفات تُستبدل بعد إنشاء الموارد: wrangler d1 create naf-hr …
   "d1_databases": [
@@ -32,7 +33,7 @@
     "producers": [{ "binding": "WALLET_QUEUE", "queue": "naf-hr-wallet" }],
     "consumers": [{ "queue": "naf-hr-wallet", "max_batch_size": 10, "max_retries": 5 }]
   },
-  // الإقفال اليومي للحضور: ‏00:05 بتوقيت الرياض — worker.ts › scheduled()
-  "triggers": { "crons": ["5 21 * * *"] },
+  // ‏00:05 بالرياض: الإقفال اليومي للحضور. ‏08:07 بالرياض: بريد انتهاء الوثائق — worker.ts › scheduled()
+  "triggers": { "crons": ["5 21 * * *", "7 5 * * *"] },
   "observability": { "enabled": true }
 }

@@ -1,67 +1,18 @@
 import "server-only"
-import { and, asc, count, desc, eq, inArray, isNotNull, lte } from "drizzle-orm"
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm"
 
 import { getDb, schema } from "@/lib/db"
 import { addDays } from "@/lib/leave"
 import { T } from "@/lib/terms"
+import { EXPIRY_WINDOW, collectExpiring, type ExpiryRow } from "@/lib/expiry"
 
 // استعلامات لوحة التحكم. كل قسمٍ يُطلب بقدر صلاحية صاحبه، والصفحة تقرّر ما تعرض.
 
-export const EXPIRY_WINDOW = 60
-
-export type ExpiryKind = "id" | "passport" | "contract" | "document"
-
-export interface ExpiryRow {
-  employeeId: string
-  employeeName: string
-  kind: ExpiryKind
-  title?: string
-  date: string
-}
+export { EXPIRY_WINDOW, type ExpiryKind, type ExpiryRow } from "@/lib/expiry"
 
 /** وثائق الموظفين النشطين المنتهية أو التي تنتهي خلال النافذة، الأقرب أولاً. */
 export async function expiringDocuments(today: string, limit = 8): Promise<{ rows: ExpiryRow[]; total: number }> {
-  const db = getDb()
-  const until = addDays(today, EXPIRY_WINDOW)
-  const active = eq(schema.employees.status, "active")
-  const [people, docs] = await Promise.all([
-    db
-      .select({
-        id: schema.employees.id,
-        nameAr: schema.employees.nameAr,
-        idExpiry: schema.employees.idExpiry,
-        passportExpiry: schema.employees.passportExpiry,
-        contractEnd: schema.employees.contractEnd,
-      })
-      .from(schema.employees)
-      .where(active),
-    db
-      .select({
-        employeeId: schema.employeeDocuments.employeeId,
-        title: schema.employeeDocuments.title,
-        expiresOn: schema.employeeDocuments.expiresOn,
-        employeeName: schema.employees.nameAr,
-      })
-      .from(schema.employeeDocuments)
-      .innerJoin(schema.employees, eq(schema.employees.id, schema.employeeDocuments.employeeId))
-      .where(and(active, isNotNull(schema.employeeDocuments.expiresOn), lte(schema.employeeDocuments.expiresOn, until))),
-  ])
-
-  const rows: ExpiryRow[] = []
-  for (const p of people) {
-    const fields: [ExpiryKind, string | null][] = [
-      ["id", p.idExpiry],
-      ["passport", p.passportExpiry],
-      ["contract", p.contractEnd],
-    ]
-    for (const [kind, date] of fields) {
-      if (date && date <= until) rows.push({ employeeId: p.id, employeeName: p.nameAr, kind, date })
-    }
-  }
-  for (const d of docs) {
-    rows.push({ employeeId: d.employeeId, employeeName: d.employeeName, kind: "document", title: d.title, date: d.expiresOn as string })
-  }
-  rows.sort((a, b) => a.date.localeCompare(b.date))
+  const rows = await collectExpiring(getDb(), addDays(today, EXPIRY_WINDOW))
   return { rows: rows.slice(0, limit), total: rows.length }
 }
 

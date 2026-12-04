@@ -302,6 +302,23 @@ export const letters = sqliteTable("letters", {
   issuedAt: integer("issued_at").notNull().default(now),
 })
 
+/* ── تنبيهات انتهاء الوثائق ── */
+// ما أُرسل من تنبيهات: لكل وثيقة وتاريخ انتهائها ومرحلتها تنبيهٌ واحد.
+// تجديد الوثيقة يغيّر تاريخها فتبدأ مراحلها من جديد.
+export const expiryAlerts = sqliteTable(
+  "expiry_alerts",
+  {
+    id: text("id").primaryKey(),
+    employeeId: text("employee_id").notNull(),
+    kind: text("kind").notNull(), // id | passport | contract | document
+    ref: text("ref").notNull(), // معرّف المستند، أو معرّف الموظف لحقول ملفه
+    expiresOn: text("expires_on").notNull(),
+    stage: integer("stage").notNull(), // 60 | 30 | 7 | 0
+    sentAt: integer("sent_at").notNull().default(now),
+  },
+  (t) => [uniqueIndex("uq_expiry_alert").on(t.kind, t.ref, t.expiresOn, t.stage)],
+)
+
 /* ── الرواتب ── */
 export const payrollRuns = sqliteTable(
   "payroll_runs",

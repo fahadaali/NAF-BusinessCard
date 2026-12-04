@@ -28,6 +28,7 @@ import {
   recentAudit,
 } from "@/lib/dashboard"
 import { TEAM_BUCKETS, teamBuckets } from "@/lib/dashboard-core"
+import { daysUntil } from "@/lib/expiry"
 import { getDb, schema } from "@/lib/db"
 import { formatDate, formatDateTime, formatMonth, formatNumber, isolate } from "@/lib/format"
 import { annualBalance, leaveTypes } from "@/lib/leave-data"
@@ -62,10 +63,6 @@ function Tile({ title, count, href, children }: { title: string; count?: number;
       <CardContent className="flex flex-1 flex-col gap-3">{children}</CardContent>
     </Card>
   )
-}
-
-function daysUntil(today: string, date: string): number {
-  return Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000)
 }
 
 export default async function HomePage() {
@@ -263,7 +260,7 @@ export default async function HomePage() {
                   {expiring.rows.map((r) => {
                     const left = daysUntil(today, r.date)
                     return (
-                      <li key={`${r.employeeId}-${r.kind}-${r.date}-${r.title ?? ""}`} className="flex flex-wrap items-center justify-between gap-2">
+                      <li key={`${r.kind}-${r.ref}-${r.date}`} className="flex flex-wrap items-center justify-between gap-2">
                         <span>
                           <Link href={`/employees/${r.employeeId}`} className="font-medium underline-offset-4 hover:underline">
                             {r.employeeName}
@@ -278,7 +275,7 @@ export default async function HomePage() {
                               {D.hr.expired}
                             </Badge>
                           ) : (
-                            <span className="text-muted-foreground">{D.hr.daysLeft(formatNumber(left))}</span>
+                            <span className="text-muted-foreground">{D.hr.daysLeft(left, isolate(formatNumber(left)))}</span>
                           )}
                         </span>
                       </li>

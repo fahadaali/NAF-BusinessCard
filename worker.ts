@@ -18,6 +18,7 @@ import { drizzle } from "drizzle-orm/d1"
 
 import * as schema from "./lib/db/schema"
 import { closeDay } from "./lib/attendance-close"
+import { sendExpiryAlerts, type AlertEnv } from "./lib/expiry-alerts"
 import { todayRiyadh } from "./lib/time"
 import { syncEmployees } from "./lib/wallet/sync"
 import type { WalletEnv } from "./lib/wallet/config"
@@ -28,6 +29,9 @@ import type { WalletJob } from "./lib/wallet/queue"
 import { default as nextHandler } from "./.open-next/worker.js"
 
 export const USER_HEADER = "x-naf-user"
+
+/** يطابق triggers.crons في wrangler.jsonc. */
+const EXPIRY_CRON = "7 5 * * *"
 
 const PUBLIC_PATHS = [
   "/auth/callback",
@@ -89,13 +93,22 @@ const gateway = {
     return nextHandler.fetch(new Request(request, { headers }), env, ctx)
   },
 
-  // الإقفال اليومي: cron ‏21:05 UTC = ‏00:05 بتوقيت الرياض، فيُقفل اليوم الذي انتهى للتوّ.
+  // cron ‏21:05 UTC = ‏00:05 بالرياض: الإقفال اليومي للحضور، فيُقفل اليوم الذي انتهى للتوّ.
+  // cron ‏05:07 UTC = ‏08:07 بالرياض: تنبيه الموارد البشرية بالوثائق التي بلغت مراحل انتهائها.
   async scheduled(controller: ScheduledController, env: CloudflareEnv, ctx: ExecutionContext): Promise<void> {
     const now = new Date(controller.scheduledTime)
+    const db = drizzle(env.DB, { schema })
+    if (controller.cron === EXPIRY_CRON) {
+      const today = todayRiyadh(now)
+      ctx.waitUntil(
+        sendExpiryAlerts(db, env as CloudflareEnv & AlertEnv, today)
+          .then((r) => console.log("expiry.alerts", today, JSON.stringify(r)))
+          .catch((e) => console.warn("expiry.alerts failed", String(e))),
+      )
+      return
+    }
     const yesterday = todayRiyadh(new Date(now.getTime() - 24 * 60 * 60 * 1000))
-    ctx.waitUntil(
-      closeDay(drizzle(env.DB, { schema }), yesterday).then((counts) => console.log("attendance.close", yesterday, counts)),
-    )
+    ctx.waitUntil(closeDay(db, yesterday).then((counts) => console.log("attendance.close", yesterday, counts)))
   },
 
   // تحديثات المحفظة: كل رسالة دفعةٌ حتى 50 موظفاً. ما فشل يُعاد بإعادة المحاولة في الطابور.
