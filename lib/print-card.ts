@@ -9,6 +9,9 @@ import { escapeHtml } from "@/lib/letters"
 import { formatPhone } from "@/lib/format"
 import type { PublicCard } from "@/lib/card"
 import { T } from "@/lib/terms"
+import { isDark, luminance } from "@/lib/color"
+
+export { luminance }
 
 export type PrintSides = 1 | 2
 
@@ -22,20 +25,9 @@ export interface PrintCardInput {
   fg: string
 }
 
-/** نصوع اللون النسبي (WCAG) من ‎#RRGGBB‎ — لاختيار نسخة الشعار. */
-export function luminance(hex: string): number {
-  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
-  if (!m) return 1
-  const [r, g, b] = m.slice(1).map((h) => {
-    const c = parseInt(h, 16) / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-
 /** على خلفية داكنة تُستعمل النسخة البيضاء من الشعار. */
 export function logoFor(bg: string, origin: string): string {
-  return `${origin}/brand/${luminance(bg) < 0.4 ? "naf-logo-dark.svg" : "naf-logo.svg"}`
+  return `${origin}/brand/${isDark(bg) ? "naf-logo-dark.svg" : "naf-logo.svg"}`
 }
 
 const P = T.card.print

@@ -19,6 +19,9 @@ import { drizzle } from "drizzle-orm/d1"
 import * as schema from "./lib/db/schema"
 import { closeDay } from "./lib/attendance-close"
 import { todayRiyadh } from "./lib/time"
+import { syncEmployees } from "./lib/wallet/sync"
+import type { WalletEnv } from "./lib/wallet/config"
+import type { WalletJob } from "./lib/wallet/queue"
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- الملف يُولَّد عند البناء فقد يغيب
 // @ts-ignore: يُولَّد عند `opennextjs-cloudflare build`
@@ -93,6 +96,21 @@ const gateway = {
     ctx.waitUntil(
       closeDay(drizzle(env.DB, { schema }), yesterday).then((counts) => console.log("attendance.close", yesterday, counts)),
     )
+  },
+
+  // تحديثات المحفظة: كل رسالة دفعةٌ حتى 50 موظفاً. ما فشل يُعاد بإعادة المحاولة في الطابور.
+  async queue(batch: MessageBatch<WalletJob>, env: CloudflareEnv): Promise<void> {
+    const db = drizzle(env.DB, { schema })
+    for (const msg of batch.messages) {
+      try {
+        const report = await syncEmployees(db, env as CloudflareEnv & WalletEnv, msg.body.employeeIds, msg.body.message)
+        console.log("wallet.sync", msg.body.employeeIds.length, JSON.stringify(report))
+        msg.ack()
+      } catch (e) {
+        console.warn("wallet.sync failed", String(e))
+        msg.retry()
+      }
+    }
   },
 }
 

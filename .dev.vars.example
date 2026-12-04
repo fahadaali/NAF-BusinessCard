@@ -2,3 +2,16 @@
 AUTH_CLIENT_SECRET=
 # في التطوير فقط: بريد موظف يُعامَل كأنه داخلٌ من naf-id (next dev لا يمرّ بالبوّابة).
 DEV_USER_EMAIL=
+
+# المحفظة — اختيارية. ما لم تكتمل أسرار منصةٍ لا يظهر زرّها. انظر lib/wallet/config.ts
+# PUBLIC_ORIGIN=https://hr.example
+# APPLE_PASS_TYPE_ID=pass.sa.naflaw.card
+# APPLE_TEAM_ID=
+# APPLE_PASS_CERT="-----BEGIN CERTIFICATE-----\n…"
+# APPLE_PASS_KEY="-----BEGIN PRIVATE KEY-----\n…"
+# APPLE_WWDR_CERT="-----BEGIN CERTIFICATE-----\n…"
+# APNS_KEY_ID=
+# APNS_KEY="-----BEGIN PRIVATE KEY-----\n…"
+# APNS_RELAY_URL=
+# GOOGLE_WALLET_ISSUER_ID=
+# GOOGLE_WALLET_SA='{"client_email":"…","private_key":"…"}'

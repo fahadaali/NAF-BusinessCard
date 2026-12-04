@@ -1,4 +1,4 @@
-import { asc } from "drizzle-orm"
+import { asc, desc } from "drizzle-orm"
 import { CircleCheck, CircleSlash, Download, Printer } from "lucide-react"
 
 import { Page } from "@/components/ui/app-shell"
@@ -6,24 +6,29 @@ import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Input, Select } from "@/components/common/controls"
+import { Input, Select, Textarea } from "@/components/common/controls"
 import { ActionForm, FormField, SubmitBar } from "@/components/common/action-form"
 import { Forbidden } from "@/components/common/forbidden"
 import { PageHeader } from "@/components/common/page-header"
 import { CardStats } from "@/components/card/stats"
 import { ContactsTable } from "@/components/card/contacts-table"
-import { makeDefaultCategory, saveCategory, setCardActive, setCardCategory } from "@/lib/actions/card"
+import { makeDefaultCategory, saveCategory, sendWalletNotification, setCardActive, setCardCategory } from "@/lib/actions/card"
 import { userWith } from "@/lib/auth/session"
 import { asRange, scanStats, topCards } from "@/lib/card-server"
 import { contactsOf } from "@/lib/contacts"
-import { getDb, schema } from "@/lib/db"
-import { formatNumber } from "@/lib/format"
+import { getDb, getEnv, schema } from "@/lib/db"
+import { walletStatus } from "@/lib/wallet/sync"
+import type { WalletEnv } from "@/lib/wallet/config"
+import { formatDateTime, formatNumber } from "@/lib/format"
+import { riyadhClock } from "@/lib/time"
 import { cn } from "@/lib/utils"
 import { T } from "@/lib/terms"
 
 const C = T.card
 const A = C.admin
 const P = C.print
+const N = C.wallet.notify
+const WS = C.wallet.status
 
 type Category = typeof schema.cardCategories.$inferSelect
 
@@ -33,14 +38,17 @@ export default async function CardsAdminPage({ searchParams }: { searchParams: P
 
   const range = asRange((await searchParams).range)
   const db = getDb()
-  const [stats, top, categories, employees, departments, contacts] = await Promise.all([
+  const [stats, top, categories, employees, departments, contacts, notices] = await Promise.all([
     scanStats(range),
     topCards(range),
     db.select().from(schema.cardCategories).orderBy(asc(schema.cardCategories.sortOrder)),
     db.select().from(schema.employees).orderBy(asc(schema.employees.nameAr)),
     db.select({ id: schema.departments.id, nameAr: schema.departments.nameAr }).from(schema.departments),
     contactsOf(null),
+    db.select().from(schema.walletNotifications).orderBy(desc(schema.walletNotifications.createdAt)).limit(10),
   ])
+  const wallet = walletStatus(getEnv() as CloudflareEnv & WalletEnv)
+  const catName = new Map(categories.map((c) => [c.id, c.nameAr]))
   const deptName = new Map(departments.map((d) => [d.id, d.nameAr]))
   const active = employees.filter((e) => e.status === "active")
 
@@ -103,6 +111,69 @@ export default async function CardsAdminPage({ searchParams }: { searchParams: P
             ) : (
               <p className="text-sm text-muted-foreground">{A.maxCategories}</p>
             )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{N.title}</CardTitle>
+            <CardDescription>{N.hint}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-6">
+            <dl className="flex flex-wrap gap-3">
+              {([["apple", wallet.apple], ["google", wallet.google]] as const).map(([k, ok]) => (
+                <div key={k} className="flex items-center gap-2">
+                  <dt className="text-sm font-medium">{WS[k]}</dt>
+                  <dd>
+                    {ok ? (
+                      <Badge variant="success" className="gap-1"><CircleCheck aria-hidden="true" size={14} />{WS.ready}</Badge>
+                    ) : (
+                      <Badge variant="default" className="gap-1"><CircleSlash aria-hidden="true" size={14} />{WS.missing}</Badge>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {!(wallet.apple && wallet.google) && <p className="text-sm text-muted-foreground">{WS.hint}</p>}
+            <ActionForm action={sendWalletNotification}>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <FormField name="message" label={N.message} htmlFor="wn-message">
+                    <Textarea id="wn-message" name="message" rows={2} maxLength={150} />
+                  </FormField>
+                </div>
+                <FormField name="categoryId" label={N.target} htmlFor="wn-target">
+                  <Select id="wn-target" name="categoryId" defaultValue="">
+                    <option value="">{N.all}</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>{c.nameAr}</option>
+                    ))}
+                  </Select>
+                </FormField>
+              </div>
+              <SubmitBar label={N.send} pendingLabel={T.loading.sending} />
+            </ActionForm>
+            <div className="flex flex-col gap-2">
+              <h3 className="font-semibold">{N.history}</h3>
+              {notices.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{N.empty}</p>
+              ) : (
+                <ul className="grid gap-2">
+                  {notices.map((n) => (
+                    <li key={n.id} className="border-b border-border pb-2">
+                      <p>{n.message}</p>
+                      <p className="text-sm text-muted-foreground">
+                        <bdi>{formatDateTime(riyadhClock(n.createdAt))}</bdi>
+                        {" · "}
+                        {n.categoryId ? catName.get(n.categoryId) : N.all}
+                        {" · "}
+                        {N.recipients} <bdi>{formatNumber(n.recipients)}</bdi>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </CardContent>
         </Card>
 

@@ -1,5 +1,5 @@
 import { headers } from "next/headers"
-import { Download, Info, Printer, TriangleAlert } from "lucide-react"
+import { Download, Info, Printer, TriangleAlert, Wallet } from "lucide-react"
 
 import { Page } from "@/components/ui/app-shell"
 import { Alert } from "@/components/ui/alert"
@@ -18,6 +18,9 @@ import { asRange, cardOf, categoryFor, originOf, scanStats } from "@/lib/card-se
 import { contactsOf } from "@/lib/contacts"
 import { formatPhone } from "@/lib/format"
 import { qrSvg } from "@/lib/qr"
+import { getEnv } from "@/lib/db"
+import { walletStatus } from "@/lib/wallet/sync"
+import type { WalletEnv } from "@/lib/wallet/config"
 import { cn } from "@/lib/utils"
 import { T } from "@/lib/terms"
 
@@ -37,6 +40,7 @@ export default async function MyCardPage({ searchParams }: { searchParams: Promi
     headers(),
   ])
   const url = card ? `${originOf(h)}/c/${card.slug}` : null
+  const wallet = walletStatus(getEnv() as CloudflareEnv & WalletEnv)
 
   return (
     <Page width="wide">
@@ -148,6 +152,31 @@ export default async function MyCardPage({ searchParams }: { searchParams: Promi
             </CardContent>
           </Card>
         </div>
+
+        {card && employee.cardActive ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>{C.wallet.title}</CardTitle>
+              <CardDescription>{wallet.apple || wallet.google ? C.wallet.hint : C.wallet.notConfigured}</CardDescription>
+            </CardHeader>
+            {(wallet.apple || wallet.google) && (
+              <CardContent className="flex flex-wrap gap-3">
+                {wallet.apple && (
+                  <a href="/api/wallet/apple/pass" className={cn(buttonVariants({ variant: "outline" }), "gap-2")}>
+                    <Wallet aria-hidden="true" />
+                    {C.wallet.addApple}
+                  </a>
+                )}
+                {wallet.google && (
+                  <a href="/api/wallet/google/save" className={cn(buttonVariants({ variant: "outline" }), "gap-2")}>
+                    <Wallet aria-hidden="true" />
+                    {C.wallet.addGoogle}
+                  </a>
+                )}
+              </CardContent>
+            )}
+          </Card>
+        ) : null}
 
         <Card>
           <CardHeader>

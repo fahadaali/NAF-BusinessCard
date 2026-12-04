@@ -27,6 +27,11 @@
   "kv_namespaces": [{ "binding": "AUTH_KV", "id": "00000000000000000000000000000000" }],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "naf-hr-files" }],
   "ai": { "binding": "AI" },
+  // تحديثات بطاقات المحفظة تُرسل دفعاتٍ خارج طلب المستخدم — lib/wallet/queue.ts وworker.ts
+  "queues": {
+    "producers": [{ "binding": "WALLET_QUEUE", "queue": "naf-hr-wallet" }],
+    "consumers": [{ "queue": "naf-hr-wallet", "max_batch_size": 10, "max_retries": 5 }]
+  },
   // الإقفال اليومي للحضور: ‏00:05 بتوقيت الرياض — worker.ts › scheduled()
   "triggers": { "crons": ["5 21 * * *"] },
   "observability": { "enabled": true }

@@ -201,3 +201,30 @@ export async function makeDefaultCategory(id: string): Promise<FormState> {
   revalidatePath("/cards")
   return done(T.success.saved)
 }
+
+/* ── إشعار المحفظة ── */
+
+/** يرسل نصاً إلى بطاقات المحفظة: للجميع أو لفئة. تحفظه البطاقة في ظهرها ويظهر على شاشة القفل. */
+export async function sendWalletNotification(_: FormState, formData: FormData): Promise<FormState> {
+  const user = await assertPermission("cards.manage")
+  const message = str(formData, "message")
+  const categoryId = str(formData, "categoryId") || null
+  if (!message) return fail("", { message: T.errors.required })
+  if (message.length > 150) return fail("", { message: C.wallet.notify.tooLong })
+
+  const db = getDb()
+  const def = await db.query.cardCategories.findFirst({ where: eq(schema.cardCategories.isDefault, 1) })
+  const active = await db
+    .select({ id: schema.employees.id, categoryId: schema.employees.cardCategoryId })
+    .from(schema.employees)
+    .where(and(eq(schema.employees.status, "active"), eq(schema.employees.cardActive, 1)))
+  const targets = categoryId ? active.filter((e) => (e.categoryId ?? def?.id ?? null) === categoryId) : active
+  if (!targets.length) return fail(C.wallet.notify.none)
+
+  const id = newId("wn_")
+  await db.insert(schema.walletNotifications).values({ id, message, categoryId, sentBy: user.employee.id, recipients: targets.length })
+  await audit({ actorId: user.userId, action: "wallet.notify", entity: "wallet_notification", entityId: id, after: { message, categoryId, recipients: targets.length } })
+  await enqueueWalletUpdate(targets.map((t) => t.id), message)
+  revalidatePath("/cards")
+  return done(C.wallet.notify.sent(isolate(formatNumber(targets.length))))
+}
